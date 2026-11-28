@@ -86,7 +86,7 @@ import { searchLocalRecords } from '../domain/localSearch'
 import { restoreOpenTabs, saveOpenTabs } from '../domain/openTabsService'
 import { listBookmarks, saveBookmarks } from '../domain/bookmarkService'
 import { openExternalIfSafe } from '../windows/createSecureWindow'
-import { setAutoRefresh, setChatTargets } from '../windows/browserGuest'
+import { openPageMenu, setAutoRefresh, setChatTargets } from '../windows/browserGuest'
 import { isLocalPageNetworkAllowed, openLocalPageExternally, setLocalPageNetworkAllowed } from '../windows/localPageProtocol'
 import { isLocalPageUrl, isWebUrl } from '@shared/browserUrl'
 import { sanitizeFontFamily } from '@shared/fontFamily'
@@ -126,6 +126,9 @@ export function registerIpc(): void {
   ipcMain.handle(IpcChannel.BrowserSetChatTargets, (event, targets: unknown) => setChatTargets(event.sender, targets))
   ipcMain.handle(IpcChannel.BrowserSetAutoRefresh, (_event, webContentsId: unknown, seconds: unknown) =>
     setAutoRefresh(webContentsId, seconds)
+  )
+  ipcMain.handle(IpcChannel.BrowserOpenPageMenu, (event, webContentsId: unknown, x: unknown, y: unknown) =>
+    openPageMenu(event.sender, webContentsId, x, y)
   )
   ipcMain.handle(IpcChannel.BrowserGetLocalPageNetwork, (_event, projectId: unknown) =>
     typeof projectId === 'string' && isLocalPageNetworkAllowed(projectId)

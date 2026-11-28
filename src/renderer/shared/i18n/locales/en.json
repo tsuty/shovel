@@ -118,7 +118,7 @@
   "browser": {
     "localNetworkAllowed": "Pages from this project's files may connect to external sites. Click to block",
     "localNetworkBlocked": "Pages from this project's files can't connect to external sites. Click to allow (reset to blocked when the app quits)",
-    "autoRefreshStop": "Reloading automatically every {{seconds}}s. Click to stop (also changeable from the page's right-click \"Auto refresh\")",
+    "autoRefreshStop": "Reloading automatically every {{seconds}}s. Click to stop (also changeable from \"Auto refresh\" in the page's right-click or the toolbar's \"More\" menu)",
     "autoRefreshSeconds": "{{seconds}}s",
     "newTab": "New browser tab",
     "newTabTitle": "New tab",
@@ -133,6 +133,7 @@
     "bookmarkTitle": "Title",
     "noBookmarks": "No bookmarks yet",
     "openExternal": "Open in external browser",
+    "pageMenu": "More (auto refresh, send to chat, developer tools)",
     "permissionDenied": "Permissions requested by this page were denied: {{names}}",
     "permissionDeniedHint": "Opening it in an external browser may work",
     "dismiss": "Dismiss",

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, Menu, session, type MenuItemConstructorOptions, type WebContents } from 'electron'
+import { app, BrowserWindow, clipboard, Menu, session, webContents, type MenuItemConstructorOptions, type WebContents } from 'electron'
 import { IpcChannel } from '@shared/ipc'
 import { BLANK_PAGE, isBrowsableUrl, isLocalPageUrl, isWebUrl } from '@shared/browserUrl'
 import { quoteSelection, type ChatTarget, type DraftInsertion } from '@shared/chatDraft'
@@ -242,12 +242,31 @@ function setupGuest(contents: WebContents): void {
 }
 
 /**
- * ページの右クリックの「チャットへ渡す項目」。どれも開いているチャットの一覧をサブメニューに出し、
- * 押したチャットへ渡す。チャットが無ければ押せない説明の行だけを出す。
+ * ツールバーの「その他」メニュー。右クリックのメニューのうち、ページ全体に対する項目（自動再読み込み・チャットへ渡す項目・
+ * 開発者ツール）を出す。`guestId` のページが `host` のウィンドウのものでなければ何もしない。`x`・`y` はホストのウィンドウ内の位置。
+ */
+export function openPageMenu(host: WebContents, guestId: unknown, x: unknown, y: unknown): void {
+  if (typeof guestId !== 'number' || typeof x !== 'number' || typeof y !== 'number') return
+  const contents = webContents.fromId(guestId)
+  if (!contents || contents.isDestroyed() || contents.getType() !== 'webview' || contents.hostWebContents?.id !== host.id) return
+  const window = BrowserWindow.fromWebContents(host) ?? undefined
+  const t = labels[resolveLocale()]
+  const template: MenuItemConstructorOptions[] = [
+    autoRefreshMenuItem(contents, t),
+    { type: 'separator' },
+    ...chatMenuItems(contents, { selectionText: '', linkURL: '' }, window, t),
+    ...devToolsMenuItems(contents, t)
+  ]
+  Menu.buildFromTemplate(template).popup({ window, x: Math.round(x), y: Math.round(y) })
+}
+
+/**
+ * ページの右クリック（とツールバーの「その他」メニュー）の「チャットへ渡す項目」。どれも開いているチャットの一覧を
+ * サブメニューに出し、押したチャットへ渡す。チャットが無ければ押せない説明の行だけを出す。
  */
 function chatMenuItems(
   contents: WebContents,
-  params: Electron.ContextMenuParams,
+  params: Pick<Electron.ContextMenuParams, 'selectionText' | 'linkURL'>,
   window: BrowserWindow | undefined,
   t: (typeof labels)[keyof typeof labels]
 ): MenuItemConstructorOptions[] {

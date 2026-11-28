@@ -117,7 +117,7 @@
   "browser": {
     "localNetworkAllowed": "このプロジェクトのファイルのページから外部への接続を許可しています。押すと遮断します",
     "localNetworkBlocked": "このプロジェクトのファイルのページから外部への接続を遮断しています。押すと許可します（アプリを終えると遮断に戻ります）",
-    "autoRefreshStop": "{{seconds}}秒ごとに自動で再読み込みしています。押すと止めます（ページの右クリックの「自動再読み込み」でも変えられます）",
+    "autoRefreshStop": "{{seconds}}秒ごとに自動で再読み込みしています。押すと止めます（ページの右クリックやツールバーの「その他」の「自動再読み込み」でも変えられます）",
     "autoRefreshSeconds": "{{seconds}}秒",
     "newTab": "新しいブラウザタブ",
     "newTabTitle": "新しいタブ",
@@ -132,6 +132,7 @@
     "bookmarkTitle": "タイトル",
     "noBookmarks": "ブックマークはまだありません",
     "openExternal": "外部のブラウザで開く",
+    "pageMenu": "その他（自動再読み込み・チャットへ渡す・開発者ツール）",
     "permissionDenied": "このページが求めた権限を断りました: {{names}}",
     "permissionDeniedHint": "外部のブラウザで開くと動く場合があります",
     "dismiss": "閉じる",

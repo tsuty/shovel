@@ -222,6 +222,7 @@ const api: RendererApi = {
       return () => ipcRenderer.removeListener(IpcChannel.BrowserPermissionDenied, listener)
     },
     setAutoRefresh: (webContentsId, seconds) => ipcRenderer.invoke(IpcChannel.BrowserSetAutoRefresh, webContentsId, seconds),
+    openPageMenu: (webContentsId, x, y) => ipcRenderer.invoke(IpcChannel.BrowserOpenPageMenu, webContentsId, x, y),
     onAutoRefresh: (cb) => {
       const listener = (_event: unknown, webContentsId: number, seconds: number): void => cb(webContentsId, seconds)
       ipcRenderer.on(IpcChannel.BrowserAutoRefresh, listener)

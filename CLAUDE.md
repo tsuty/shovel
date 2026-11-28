@@ -116,7 +116,9 @@ dismissable bar with "open externally"; permission *checks* are not reported), t
 host (`browser:findRequested` / `browser:focused`) since guest input never reaches the host window. The page's right-click
 (and its edit menu) ends with "open developer tools" for the guest (`openDevTools({ mode: 'detach' })`). The page's
 right-click also has "auto refresh ▸" (off / 1·3·5·10·30·60 s; any page; the renderer runs the timer, main only keeps the
-value for the menu's check mark; shown as a "⟳ Ns" toolbar pill that stops it and a coloured `refresh-cw` tab icon; not saved).
+value for the menu's check mark; shown as a "⟳ Ns" toolbar pill that stops it and a coloured `refresh-cw` tab icon; not saved). A toolbar "⋮" (`ellipsis-vertical`, `browser:openPageMenu`) pops up the page-wide part of that menu
+(auto refresh, page URL/screenshot hand-offs, developer tools) built by the same main-side functions, for pages that
+`preventDefault()` their own `contextmenu` (e.g. Miro boards) so Electron's `context-menu` never fires.
 **Project HTML in the browser** (decisions.md G-1-22): the Filer's right-click on `.html`/`.htm` and the HTML editor's toolbar
 "open in browser" open `shovel-file://<projectId>/<relPath>` (typing it in the address bar works too; no bookmarks).
 `src/main/windows/localPageProtocol.ts` serves only files inside that project's folder (symlinks resolved, directory →

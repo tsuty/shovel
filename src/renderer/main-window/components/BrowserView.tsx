@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, ExternalLink, Globe, GlobeLock, RefreshCw, RotateCw, ShieldAlert, Star, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, EllipsisVertical, ExternalLink, Globe, GlobeLock, RefreshCw, RotateCw, ShieldAlert, Star, X } from 'lucide-react'
 import { addressToUrl, BLANK_PAGE, isBrowsableUrl, isWebUrl, parseLocalPageUrl } from '@shared/browserUrl'
 import { cn } from '../../shared/lib/utils'
 import { registerEditorSearch } from '../editorSearch'
@@ -362,6 +362,18 @@ export function BrowserView({
           onClick={() => void window.shovel.browser.openExternal(url)}
         >
           <ExternalLink size={14} />
+        </button>
+        <button
+          className={iconButton}
+          title={t('browser.pageMenu')}
+          onClick={(e) => {
+            const target = webview()
+            if (!target) return
+            const rect = e.currentTarget.getBoundingClientRect()
+            void window.shovel.browser.openPageMenu(target.getWebContentsId(), rect.left, rect.bottom)
+          }}
+        >
+          <EllipsisVertical size={14} />
         </button>
       </div>
       {deniedPermissions.length > 0 && (

@@ -120,6 +120,7 @@ export const IpcChannel = {
   BrowserOpenExternal: 'browser:openExternal',
   BrowserSetChatTargets: 'browser:setChatTargets',
   BrowserSetAutoRefresh: 'browser:setAutoRefresh',
+  BrowserOpenPageMenu: 'browser:openPageMenu',
   BrowserGetLocalPageNetwork: 'browser:getLocalPageNetwork',
   BrowserSetLocalPageNetwork: 'browser:setLocalPageNetwork',
   BookmarksList: 'bookmarks:list',
@@ -432,6 +433,8 @@ export interface RendererApi {
     onPermissionDenied(cb: (webContentsId: number, permission: string, origin: string) => void): () => void
     /** ページの自動再読み込みの間隔（秒、0 で止める）を main に伝える（右クリックメニューの選択表示に使う）。 */
     setAutoRefresh(webContentsId: number, seconds: number): Promise<void>
+    /** ツールバーの「その他」メニューを、ホストのウィンドウ内の位置（`x`, `y`）に開くよう main に頼む。 */
+    openPageMenu(webContentsId: number, x: number, y: number): Promise<void>
     /** ページの右クリックで自動再読み込みの間隔（秒、0 で止める）が選ばれた。 */
     onAutoRefresh(cb: (webContentsId: number, seconds: number) => void): () => void
     /** プロジェクト内のファイルのページ（`shovel-file:`）から外部への接続を許しているか。 */
