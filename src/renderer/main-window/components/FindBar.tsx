@@ -3,11 +3,18 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { findTextMatches } from '../findInPage'
 import { onCloseFindBar, openEditorSearchIn } from '../editorSearch'
+import { PROMPT_EDITOR_CLASS } from '../promptEditor'
 
 const HIGHLIGHT = 'shovel-find'
 const HIGHLIGHT_ACTIVE = 'shovel-find-active'
 /** 検索中にトランスクリプトが流れてきたとき、照合し直すまでの待ち。 */
 const RESCAN_DEBOUNCE_MS = 150
+
+/** ファイルのエディタ（自分の検索パネルを持つ）の中か。プロンプト入力欄のエディタは含めない。 */
+function isFileEditorTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false
+  return target.closest('.cm-editor') !== null && target.closest(`.${PROMPT_EDITOR_CLASS}`) === null
+}
 
 /**
  * ページ内検索バー（Cmd/Ctrl+F）。`root`（分割ビューでは前面のペイン）の中の、いま見えているテキスト（textarea / input・エディタの中身は除く）を探す。
@@ -29,7 +36,7 @@ export function FindBar({ root }: { root: HTMLElement | null }): React.JSX.Eleme
     function handleKeyDown(event: KeyboardEvent): void {
       const modifierPressed = isMac ? event.metaKey : event.ctrlKey
       if (!modifierPressed || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f') return
-      if (event.defaultPrevented || (event.target instanceof Element && event.target.closest('.cm-editor'))) return
+      if (event.defaultPrevented || isFileEditorTarget(event.target)) return
       event.preventDefault()
       if (root && openEditorSearchIn(root)) {
         setOpen(false)

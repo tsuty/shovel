@@ -43,7 +43,7 @@ accept/decline/cancel; messages/descriptions/previews render as Markdown via `Qu
 are re-validated in main via `src/shared/elicitationForm.ts`; pending questions *and* permission cards are
 cancelled on turn stop/end, ↻, tab close and disconnect; not kept in snapshots — decisions.md A-1c; the
 `AskUserQuestion` tool-call row instead expands to the formatted questions/options via `ToolCallPayload.ask`,
-extracted in `translate.ts` by input shape and, unlike `rawInput`, kept in snapshots), Mode/Model selectors plus a token-usage readout
+extracted in `translate.ts` by input shape and, unlike `rawInput`, kept in snapshots), a CodeMirror 6 prompt input (Markdown colours via the same shiki decorations as `TextFileEditor`; `promptEditor.ts`, no line numbers/search panel — Cmd/Ctrl+F there still opens `FindBar`) with a "preview" toggle (action-bar button just left of Send — not among the ACP-driven selectors — no keyboard shortcut, Esc back) that renders the draft with the transcript's own `Markdown` settings in place of the editor (kept alive hidden for undo; decisions.md G-1-23), Mode/Model selectors plus a token-usage readout
 (shown only once `usage_update` has been received), a sign-in dialog, file tree (create
 folder/Markdown file, rename, delete, move via drag & drop, and clipboard copy/paste, all from the
 right-click menu — including on empty space for root-level creation/paste — plus copy-in from the
@@ -430,4 +430,5 @@ by this repo's setup steps; the user installs it separately per Docker's docs.
   `@ai-sdk/harness-acp`, Monaco, `node-pty`, `better-sqlite3`,
   memfs+unionfs) without re-reading why they were rejected first. CodeMirror 6 was rejected
   too but has since been adopted for the editing surface of `TextFileEditor` (decisions.md
-  N-3-1 「改訂（2026-10-17）」) — the set of editable file types is unchanged.
+  N-3-1 「改訂（2026-10-17）」) — the set of editable file types is unchanged — and for the prompt
+  input (G-1-23).

@@ -547,7 +547,13 @@
     "stop": "停止",
     "removeAttachment": "添付を外す",
     "resizeHandle": "ドラッグで入力欄の高さを変更（ダブルクリックで元に戻す）",
-    "usageTitle": "このセッションのコンテキストで {{used}} / {{size}} トークンを使用"
+    "usageTitle": "このセッションのコンテキストで {{used}} / {{size}} トークンを使用",
+    "preview": "プレビュー",
+    "edit": "編集",
+    "previewOn": "送信後の見た目をプレビュー",
+    "previewOff": "編集に戻る（Esc）",
+    "previewLabel": "プロンプトのプレビュー",
+    "previewEmpty": "プレビューする内容がありません"
   },
   "errors": {
     "alreadyRegistered": "このフォルダはプロジェクト「{{name}}」として登録済みです。1つのフォルダは1つのプロジェクトにしか登録できません。",

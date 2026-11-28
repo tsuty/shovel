@@ -176,6 +176,7 @@ export function SessionView({
         onSetConfigOption={(configId, value) =>
           void window.shovel.session.setConfigOption(sessionId, configId, value)
         }
+        onOpenFile={onOpenFile}
       />
     </div>
   )

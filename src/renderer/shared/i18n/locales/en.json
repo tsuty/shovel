@@ -550,7 +550,13 @@
     "stop": "Stop",
     "removeAttachment": "Remove attachment",
     "resizeHandle": "Drag to resize the input (double-click to reset)",
-    "usageTitle": "{{used}} / {{size}} tokens used in this session's context"
+    "usageTitle": "{{used}} / {{size}} tokens used in this session's context",
+    "preview": "Preview",
+    "edit": "Edit",
+    "previewOn": "Preview how it will look once sent",
+    "previewOff": "Back to editing (Esc)",
+    "previewLabel": "Prompt preview",
+    "previewEmpty": "Nothing to preview"
   },
   "errors": {
     "alreadyRegistered": "This folder is already registered as the project \"{{name}}\". A folder can belong to only one project.",
