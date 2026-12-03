@@ -10,6 +10,7 @@ import {
   type Project,
   type ProjectListResult,
   type ProjectStatus,
+  type ProjectWithStatus,
   type SandboxProject,
   type SandboxStatus,
   type SbxProblem
@@ -34,6 +35,7 @@ import { removeAllRecordsForProject, snapshotDir } from '../persistence/snapshot
 import { openTabsStore, pickDirectoryStore, projectsStore } from '../persistence/store'
 import { logsDir } from '../log'
 import { applyLoginShellPath } from '../shellPath'
+import { findRecreatedSandboxFor } from './recreatedSandboxService'
 
 const SANDBOX_NAME_ALLOWED = /[^a-zA-Z0-9.+-]+/g
 
@@ -84,17 +86,18 @@ export async function listProjectsWithStatus(): Promise<ProjectListResult> {
     }
   }
   const listedSandboxes = sandboxes
-  return {
-    projects: all.map((project) => ({
-      ...project,
-      status: isSandboxProject(project)
-        ? listedSandboxes
-          ? resolveStatus(project, listedSandboxes)
-          : 'unknown'
-        : (localStatuses.get(project.id) ?? 'local')
-    })),
-    sbxProblem
+  const result: ProjectWithStatus[] = []
+  for (const project of all) {
+    if (!isSandboxProject(project)) {
+      result.push({ ...project, status: localStatuses.get(project.id) ?? 'local' })
+      continue
+    }
+    const status = listedSandboxes ? resolveStatus(project, listedSandboxes) : 'unknown'
+    const recreated =
+      status === 'missing' && listedSandboxes ? await findRecreatedSandboxFor(project, listedSandboxes) : null
+    result.push(recreated ? { ...project, status, recreatedSandboxName: recreated.name } : { ...project, status })
   }
+  return { projects: result, sbxProblem }
 }
 
 async function localStatus(project: LocalProject): Promise<ProjectStatus> {

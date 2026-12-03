@@ -70,6 +70,8 @@
     "title": "プロジェクト",
     "newProject": "新規作成",
     "empty": "プロジェクトがまだありません。",
+    "relinkRecreated": "作り直されたサンドボックスに付け替える…",
+    "relinkRecreatedTip": "名前が {{name}} で、ワークスペースとエージェントが同じサンドボックスが新しい ID で見つかりました（sbx kit add などで作り直されたとき）。",
     "confirmRemove": "ローカルのディレクトリもゴミ箱へ移動しますか？",
     "status": {
       "local": "サンドボックスなし",

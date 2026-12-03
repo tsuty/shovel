@@ -76,6 +76,11 @@ export function isSandboxProject(project: Project): project is SandboxProject {
 /** `sbx ls --json` と shovel の設定を突き合わせた結果。 */
 export type ProjectWithStatus = Project & {
   status: ProjectStatus
+  /**
+   * `status` が `missing` で、作り直された（名前・ワークスペース・エージェントが同じで ID だけが違う）とみなせる
+   * サンドボックスがあるとき、その名前。
+   */
+  recreatedSandboxName?: string
 }
 
 /**

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { WebContents } from 'electron'
+import { BrowserWindow, type WebContents } from 'electron'
 import { getAgentEntry } from '@shared/agentTable'
 import type { HistoryEntry, HistoryListing, SessionMeta } from '@shared/types/session'
 import type { TranscriptAction, TranscriptEvent } from '@shared/types/transcript'
@@ -61,7 +61,7 @@ async function startTab(
   const agent = getAgentEntry(project.agentId)
   if (!agent) throw new Error(`unknown agent: ${project.agentId}`)
 
-  await runConnectPreflight(project, agent, onProgress)
+  await runConnectPreflight(project, agent, onProgress, BrowserWindow.fromWebContents(webContents))
 
   pendingEvents.set(sessionId, [])
   let opened: OpenedSession

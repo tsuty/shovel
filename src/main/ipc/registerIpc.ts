@@ -28,6 +28,7 @@ import {
   setProjectSystemPrompt,
   stopProject
 } from '../domain/projectService'
+import { confirmRelinkRecreatedSandbox } from '../domain/recreatedSandboxService'
 import { openSandboxTerminal, openSbxLoginTerminal } from '../domain/terminal'
 import { allowNetworkHost, getNetworkBlocks, setNetworkHostIgnored } from '../domain/networkPolicyService'
 import { applyPlanUsageSetting, getPlanUsageState, refreshPlanUsage } from '../domain/planUsageService'
@@ -170,6 +171,11 @@ export function registerIpc(): void {
   })
   ipcMain.handle(IpcChannel.ProjectsSetSystemPrompt, (_event, id: string, text: string) =>
     setProjectSystemPrompt(id, text)
+  )
+  ipcMain.handle(
+    IpcChannel.ProjectsRelinkRecreatedSandbox,
+    async (event, id: string) =>
+      (await confirmRelinkRecreatedSandbox(id, BrowserWindow.fromWebContents(event.sender))) !== null
   )
   ipcMain.handle(IpcChannel.ProjectsRemove, (_event, id: string, trashHostDir: boolean) =>
     removeProject(id, trashHostDir)

@@ -50,6 +50,10 @@ export function App(): React.JSX.Element {
     refresh()
   }
 
+  async function relink(id: string): Promise<void> {
+    if (await window.shovel.projects.relinkRecreatedSandbox(id)) refresh()
+  }
+
   async function commitRename(id: string): Promise<void> {
     if (renameValue.trim()) {
       await window.shovel.projects.rename(id, renameValue.trim())
@@ -142,6 +146,20 @@ export function App(): React.JSX.Element {
                 )}
               </button>
               <StatusBadge status={project.status} />
+              {project.recreatedSandboxName && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0"
+                  title={t('projectManager.relinkRecreatedTip', { name: project.recreatedSandboxName })}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    void relink(project.id)
+                  }}
+                >
+                  {t('projectManager.relinkRecreated')}
+                </Button>
+              )}
               <div className="hidden shrink-0 gap-1 group-hover:flex">
                 <Button
                   size="sm"

@@ -72,6 +72,8 @@
     "newProject": "New project",
     "empty": "No projects yet.",
     "confirmRemove": "Also move the local directory to the trash?",
+    "relinkRecreated": "Switch to recreated sandbox…",
+    "relinkRecreatedTip": "A sandbox named {{name}} with the same workspace and agent exists under a new ID (e.g. after sbx kit add).",
     "status": {
       "local": "No sandbox",
       "running": "Running",

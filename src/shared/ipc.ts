@@ -48,6 +48,7 @@ export const IpcChannel = {
   ProjectsAllowNetworkHost: 'projects:allowNetworkHost',
   ProjectsSetNetworkHostIgnored: 'projects:setNetworkHostIgnored',
   ProjectsSetSystemPrompt: 'projects:setSystemPrompt',
+  ProjectsRelinkRecreatedSandbox: 'projects:relinkRecreatedSandbox',
   AppOpenProjectManager: 'app:openProjectManager',
   SettingsGet: 'settings:get',
   SettingsUpdate: 'settings:update',
@@ -305,6 +306,8 @@ export interface RendererApi {
     setNetworkHostIgnored(id: string, host: string, ignored: boolean): Promise<void>
     /** システムプロンプトの追記を保存する（前後の空白は除き、空なら消す）。 */
     setSystemPrompt(id: string, text: string): Promise<void>
+    /** 作り直されたサンドボックスへ付け替えるか尋ね、付け替えたら true。 */
+    relinkRecreatedSandbox(id: string): Promise<boolean>
     onProgress(cb: (p: ProjectProgress) => void): () => void
   }
   agents: {

@@ -69,6 +69,7 @@ const api: RendererApi = {
     setNetworkHostIgnored: (id, host, ignored) =>
       ipcRenderer.invoke(IpcChannel.ProjectsSetNetworkHostIgnored, id, host, ignored),
     setSystemPrompt: (id, text) => ipcRenderer.invoke(IpcChannel.ProjectsSetSystemPrompt, id, text),
+    relinkRecreatedSandbox: (id) => ipcRenderer.invoke(IpcChannel.ProjectsRelinkRecreatedSandbox, id),
     onProgress: (cb) => {
       const listener = (_event: unknown, payload: ProjectProgress): void => cb(payload)
       ipcRenderer.on(IpcChannel.ProjectsProgress, listener)
