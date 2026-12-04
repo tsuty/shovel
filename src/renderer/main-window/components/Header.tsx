@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ProjectStatus, ProjectWithStatus } from '@shared/types/project'
 import { AppLogo } from '../../shared/components/AppLogo'
 import { PlanUsageIndicator } from './PlanUsageIndicator'
+import { NetworkApprovalBadge } from './NetworkApprovalBadge'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +31,7 @@ export function Header({
   currentProjectId,
   recentProjects,
   showPlanUsage,
+  pendingApprovals,
   onOpenSettings,
   onOpenDetails
 }: {
@@ -39,6 +41,8 @@ export function Header({
   currentProjectId: string | null
   recentProjects: ProjectWithStatus[]
   showPlanUsage: boolean
+  /** 承認待ちの通信の件数。0 ならバッジを出さない。 */
+  pendingApprovals: number
   onOpenSettings: () => void
   onOpenDetails: () => void
 }): React.JSX.Element {
@@ -91,6 +95,7 @@ export function Header({
         </DropdownMenu>
       </div>
       <div className="flex items-center gap-3">
+        <NetworkApprovalBadge count={pendingApprovals} onClick={onOpenDetails} />
         {showPlanUsage && <PlanUsageIndicator />}
         {status && status !== 'local' && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

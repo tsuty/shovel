@@ -65,6 +65,9 @@ const api: RendererApi = {
     openSbxLogin: () => ipcRenderer.invoke(IpcChannel.ProjectsOpenSbxLogin),
     openDataDir: (id, kind) => ipcRenderer.invoke(IpcChannel.ProjectsOpenDataDir, id, kind),
     networkBlocks: (id) => ipcRenderer.invoke(IpcChannel.ProjectsNetworkBlocks, id),
+    pendingApprovals: (id) => ipcRenderer.invoke(IpcChannel.ProjectsPendingApprovals, id),
+    respondApproval: (id, approvalId, option) =>
+      ipcRenderer.invoke(IpcChannel.ProjectsRespondApproval, id, approvalId, option),
     allowNetworkHost: (id, host) => ipcRenderer.invoke(IpcChannel.ProjectsAllowNetworkHost, id, host),
     setNetworkHostIgnored: (id, host, ignored) =>
       ipcRenderer.invoke(IpcChannel.ProjectsSetNetworkHostIgnored, id, host, ignored),

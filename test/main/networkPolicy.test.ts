@@ -2,8 +2,11 @@ import {
   isAllowableResource,
   isAllowedByRules,
   isDefaultDeny,
+  isDnsLookupApproval,
+  isValidApprovalId,
   matchesResource,
   readBlockedEntries,
+  readPendingApprovals,
   readPolicyRules,
   summarizeBlocked,
   type PolicyRule
@@ -178,5 +181,101 @@ describe('summarizeBlocked', () => {
     expect(readBlockedEntries(null, 'MyChat')).toEqual([])
     expect(readBlockedEntries({ blocked: 'x' }, 'MyChat')).toEqual([])
     expect(readPolicyRules({})).toEqual([])
+  })
+})
+
+describe('readPendingApprovals', () => {
+  const options = [
+    { id: 'allow', label: 'Allow' },
+    { id: 'dismiss', label: 'Dismiss' }
+  ]
+  const json = [
+    {
+      created_at: '2026-12-04T15:54:09.201973+09:00',
+      detail:
+        'Protocol: TCP\nResource type: domain\nDNS resolution requires approval for op(action=net:connect:tcp, resource=net:domain:_https._tcp.gateway.docker.internal:443)',
+      id: 'network:U3Kl57zFzxg03MVlL3F-Dv1rtvIuq1F52mKxak0ofik',
+      options,
+      sandbox_name: 'shovel',
+      title: '_https._tcp.gateway.docker.internal:443'
+    },
+    {
+      created_at: '2026-12-04T15:54:18.405213+09:00',
+      detail: 'Protocol: TCP\nResource type: domain\nno matching allow rule (default deny)',
+      id: 'network:K1sSB8LWlsKhjIBNgbZbyvUj9molUyn0nBNhLy9KZxg',
+      options,
+      sandbox_name: 'shovel',
+      title: 'oraios-software.de:443'
+    },
+    {
+      created_at: '2026-12-04T15:54:09.348137+09:00',
+      detail: 'Protocol: TCP\nResource type: domain\nno matching allow rule (default deny)',
+      id: 'network:iokCC7fGnMy76e-Suk13nY3Dd63LPUugKLEVfwBxzcs',
+      options: [...options, { id: 'always', label: 'Always' }],
+      sandbox_name: 'shovel',
+      title: 'http-intake.logs.us5.datadoghq.com:443'
+    },
+    {
+      created_at: '2026-12-04T16:12:35.777663+09:00',
+      detail: 'Protocol: TCP\nResource type: domain\nno matching allow rule (default deny)',
+      id: 'network:cThDConcCRhNiixwadSoLmLaGg8eioMncYo3WIIfLT8',
+      options,
+      sandbox_name: 'fooo',
+      title: 'news.yahoo.co.jp:443'
+    }
+  ]
+
+  it('このサンドボックスの承認待ちだけを、新しい順に読む', () => {
+    const result = readPendingApprovals(json, 'shovel', ['http-intake.logs.us5.datadoghq.com:443'])
+    expect(result.map((a) => a.host)).toEqual([
+      'oraios-software.de:443',
+      'http-intake.logs.us5.datadoghq.com:443',
+      '_https._tcp.gateway.docker.internal:443'
+    ])
+    expect(result[0]).toEqual({
+      id: 'network:K1sSB8LWlsKhjIBNgbZbyvUj9molUyn0nBNhLy9KZxg',
+      host: 'oraios-software.de:443',
+      reason: 'no matching allow rule (default deny)',
+      createdAt: '2026-12-04T15:54:18.405213+09:00',
+      options: ['allow', 'dismiss'],
+      dnsLookup: false,
+      ignored: false
+    })
+    expect(result[1]?.ignored).toBe(true)
+    expect(result[2]?.dnsLookup).toBe(true)
+  })
+
+  it('知らない選択肢は落とす', () => {
+    expect(readPendingApprovals(json, 'shovel', [])[1]?.options).toEqual(['allow', 'dismiss'])
+  })
+
+  it('形の違うものは飛ばす', () => {
+    expect(readPendingApprovals(null, 'shovel', [])).toEqual([])
+    expect(readPendingApprovals({ approvals: [] }, 'shovel', [])).toEqual([])
+    expect(
+      readPendingApprovals(
+        [null, { id: 1, sandbox_name: 'shovel', title: 'a:443' }, { id: '--option', sandbox_name: 'shovel', title: 'a:443' }],
+        'shovel',
+        []
+      )
+    ).toEqual([])
+    expect(readPendingApprovals([{ id: 'network:x', sandbox_name: 'shovel', title: 'a:443' }], 'shovel', [])).toEqual([
+      { id: 'network:x', host: 'a:443', reason: '', createdAt: null, options: [], dnsLookup: false, ignored: false }
+    ])
+  })
+})
+
+describe('isDnsLookupApproval / isValidApprovalId', () => {
+  it('SRV の問い合わせを見分ける', () => {
+    expect(isDnsLookupApproval('_http._tcp.gateway.docker.internal:443', '')).toBe(true)
+    expect(isDnsLookupApproval('example.com:443', 'DNS resolution requires approval for op(...)')).toBe(true)
+    expect(isDnsLookupApproval('example.com:443', 'no matching allow rule (default deny)')).toBe(false)
+  })
+
+  it('フラグに見える ID や空白を含む ID は拒む', () => {
+    expect(isValidApprovalId('network:abc_-1')).toBe(true)
+    expect(isValidApprovalId('')).toBe(false)
+    expect(isValidApprovalId('-x')).toBe(false)
+    expect(isValidApprovalId('a b')).toBe(false)
   })
 })

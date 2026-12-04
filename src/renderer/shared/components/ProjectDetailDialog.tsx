@@ -25,16 +25,26 @@ import { SystemPromptSection } from './SystemPromptSection'
 export function ProjectDetailDialog({
   project,
   open,
-  onOpenChange
+  onOpenChange,
+  onNetworkChanged
 }: {
   project: Project | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** 「ネットワーク」欄で承認待ちに答えた・無視リストを変えたあとに呼ぶ。 */
+  onNetworkChanged?: () => void
 }): React.JSX.Element {
   if (project && !isSandboxProject(project)) {
     return <LocalProjectDetail project={project} open={open} onOpenChange={onOpenChange} />
   }
-  return <SandboxProjectDetail projectId={project?.id ?? null} open={open} onOpenChange={onOpenChange} />
+  return (
+    <SandboxProjectDetail
+      projectId={project?.id ?? null}
+      open={open}
+      onOpenChange={onOpenChange}
+      onNetworkChanged={onNetworkChanged}
+    />
+  )
 }
 
 function LocalProjectDetail({
@@ -69,11 +79,13 @@ function LocalProjectDetail({
 function SandboxProjectDetail({
   projectId,
   open,
-  onOpenChange
+  onOpenChange,
+  onNetworkChanged
 }: {
   projectId: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  onNetworkChanged?: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [diagnostics, setDiagnostics] = useState<ProjectDiagnostics | null>(null)
@@ -189,7 +201,11 @@ function SandboxProjectDetail({
 
             <SystemPromptSection projectId={diagnostics.project.id} initialValue={diagnostics.project.systemPrompt} />
 
-            <NetworkBlocksSection projectId={diagnostics.project.id} sandboxName={diagnostics.project.sandboxName} />
+            <NetworkBlocksSection
+              projectId={diagnostics.project.id}
+              sandboxName={diagnostics.project.sandboxName}
+              onChanged={onNetworkChanged}
+            />
 
             <div>
               <div className="mb-1 text-xs font-medium text-muted-foreground">{t('detail.diagnostics')}</div>

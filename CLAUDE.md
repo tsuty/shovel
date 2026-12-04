@@ -21,10 +21,14 @@ scaffold (Electron + electron-vite + React + TypeScript + Tailwind), main-proces
 (sbx CLI wrapper, path translation, project persistence, ACP connection/translation, filer,
 one-shot command execution, sign-in status check/guidance),
 the IPC contract, and the renderer (Project Manager window with all three creation flows plus a
-per-project details/diagnostics dialog (including a "network" section listing hosts the sandbox's
-proxy blocked per `sbx policy log`, with per-sandbox Allow (confirm first; only for default-deny
-blocks) / Ignore (persisted in `Project.ignoredNetworkHosts`), already-allowed hosts filtered out by
-re-implementing the policy pattern syntax in `src/main/domain/networkPolicy.ts` — decisions.md N-2-8); main window with tabs (right-click menu: close / close
+per-project details/diagnostics dialog (including a "network" section listing this sandbox's pending
+approvals from `sbx policy approval ls --json` (global list, filtered by `sandbox_name`), with Allow
+(confirm first → `respond --option allow`) / Ignore (`Project.ignoredNetworkHosts` + `respond --option dismiss`);
+DNS SRV lookups (`_https._tcp.…`) folded away; `sbx policy log` blocks that an allow rule can't fix are listed
+reason-only, also folded; with an `sbx` lacking `approval` it falls back to the older log-based list + `sbx policy allow`, with
+already-allowed hosts filtered out by re-implementing the policy pattern syntax in `src/main/domain/networkPolicy.ts`.
+A Header badge (`NetworkApprovalBadge.tsx`) counts pending approvals (excluding ignored/DNS), polled on focus, turn end
+and every 15s while focused, and opens the details dialog — decisions.md N-2-8 + 改訂 2026-12-04); main window with tabs (right-click menu: close / close
 other files / close all files — the bulk actions never close chat or history tabs, decisions.md
 G-1-12; drag to reorder via pointer events — tab *contents* render in open order, not display order,
 so reordering never moves their DOM (an iframe would reload); open tabs are saved per project in

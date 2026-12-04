@@ -1,4 +1,4 @@
-import type { BlockedHost } from '@shared/types/network'
+import type { ApprovalOption, BlockedHost, PendingApproval } from '@shared/types/network'
 
 /** `sbx policy log --json` の `blocked` の1エントリ（使うものだけ）。 */
 interface PolicyLogEntry {
@@ -200,3 +200,61 @@ export function summarizeBlocked(
     .filter((b) => !isAllowedByRules(b.host, rules, sandboxName))
     .sort((a, b) => (b.lastSeen ? Date.parse(b.lastSeen) : 0) - (a.lastSeen ? Date.parse(a.lastSeen) : 0))
 }
+
+/** `sbx policy approval ls --json` の1件（使うものだけ）。 */
+interface ApprovalEntry {
+  id: string
+  sandbox_name?: string
+  title?: string
+  detail?: string
+  created_at?: string
+  options?: unknown
+}
+
+const APPROVAL_OPTIONS: readonly ApprovalOption[] = ['allow', 'dismiss']
+
+/** `sbx policy approval respond` に渡す ID として受け付ける形か。フラグに見えるもの・空白を含むものは拒む。 */
+export function isValidApprovalId(id: string): boolean {
+  return id.length > 0 && !id.startsWith('-') && !/\s/.test(id)
+}
+
+/** 宛先が DNS の SRV レコードの問い合わせ（`_service._proto.…`）か。 */
+export function isDnsLookupApproval(host: string, reason: string): boolean {
+  return host.startsWith('_') || /^DNS resolution requires approval/i.test(reason)
+}
+
+/**
+ * `sbx policy approval ls --json` から、指定したサンドボックスの承認待ちを読み出す。
+ * 形が違うものは飛ばし、できた時刻の新しい順に並べる。
+ */
+export function readPendingApprovals(
+  json: unknown,
+  sandboxName: string,
+  ignoredHosts: readonly string[]
+): PendingApproval[] {
+  if (!Array.isArray(json)) return []
+  const result: PendingApproval[] = []
+  for (const raw of json as unknown[]) {
+    if (!raw || typeof raw !== 'object') continue
+    const e = raw as ApprovalEntry
+    if (typeof e.id !== 'string' || !isValidApprovalId(e.id)) continue
+    if (e.sandbox_name !== sandboxName || typeof e.title !== 'string') continue
+    const lines = (typeof e.detail === 'string' ? e.detail : '').split(/\r?\n/).filter((l) => l.trim() !== '')
+    const reason = lines[lines.length - 1]?.trim() ?? ''
+    const offered = Array.isArray(e.options)
+      ? (e.options as unknown[]).map((o) => (o && typeof o === 'object' ? (o as { id?: unknown }).id : undefined))
+      : []
+    result.push({
+      id: e.id,
+      host: e.title,
+      reason,
+      createdAt: typeof e.created_at === 'string' ? e.created_at : null,
+      options: APPROVAL_OPTIONS.filter((o) => offered.includes(o)),
+      dnsLookup: isDnsLookupApproval(e.title, reason),
+      ignored: ignoredHosts.includes(e.title)
+    })
+  }
+  const time = (a: PendingApproval): number => (a.createdAt ? Date.parse(a.createdAt) || 0 : 0)
+  return result.sort((a, b) => time(b) - time(a))
+}
+

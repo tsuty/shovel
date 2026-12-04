@@ -50,7 +50,15 @@
     "count_other": "{{count}} times",
     "lastSeen": "last {{time}}",
     "notAllowable": "Not blocked for lack of an allow rule, so it can't be allowed from here ({{reason}})",
-    "confirmAllow": "Allow connections to {{host}}?\n\n• Applies only to this project's sandbox ({{sandbox}})\n• Once allowed, the agent can send data to this destination\n• If you don't recognize the destination, don't allow it\n• This can't be undone here (use sbx policy rm to remove it)"
+    "confirmAllow": "Allow connections to {{host}}?\n\n• Applies only to this project's sandbox ({{sandbox}})\n• Once allowed, the agent can send data to this destination\n• If you don't recognize the destination, don't allow it\n• This can't be undone here (use sbx policy rm to remove it)",
+    "infoApproval": "Connections from inside the sandbox only reach allowed destinations. A connection to a destination with no allow rule is blocked and shows up here as a pending approval. Only allow destinations you recognize. An approval takes effect from the next connection.",
+    "emptyApproval": "No pending approvals",
+    "requestedAt": "{{time}}",
+    "dnsList": "DNS lookups ({{count}})",
+    "dnsInfo": "DNS lookups for service locations (_https._tcp.… and so on). Work usually goes fine without allowing them.",
+    "blockedList": "Blocks that can't be allowed from here ({{count}})",
+    "notPending": "This approval was already answered or is gone. The list has been refreshed.",
+    "allowedRetry": "Allowed {{host}}. The blocked work has to be run again (ask the agent to retry)."
   },
   "auth": {
     "title": "Sign in required",
@@ -65,7 +73,9 @@
     "projectDetails": "Project details…",
     "allProjects": "All projects…",
     "recentProjects": "Recent projects",
-    "newProject": "New project…"
+    "newProject": "New project…",
+    "pendingApprovals_one": "{{count}} pending network approval (click to open project details)",
+    "pendingApprovals_other": "{{count}} pending network approvals (click to open project details)"
   },
   "projectManager": {
     "title": "Projects",

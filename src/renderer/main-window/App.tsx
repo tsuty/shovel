@@ -12,6 +12,7 @@ import type {
   SessionSnapshot
 } from '@shared/types/session'
 import { Header } from './components/Header'
+import { usePendingApprovalCount } from './components/NetworkApprovalBadge'
 import { Sidebar, type SidebarPanel } from './components/Sidebar'
 import { TabBar, type TabInfo } from './components/TabBar'
 import { SessionView } from './components/SessionView'
@@ -224,6 +225,7 @@ export function App(): React.JSX.Element {
   /** 認証画面でログインを確かめられたときにすること（新しいチャットを開く、など）。 */
   const authConfirmedRef = useRef<() => void>(() => {})
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const pendingApprovals = usePendingApprovalCount(local ? null : projectId)
   const [lastOpenedFilePath, setLastOpenedFilePath] = useState<string | null>(null)
   /** ウィンドウを開いたときに尋ねる ACP アダプタの更新。答えるまで最初のタブは開かない。 */
   const [acpUpdateOffer, setAcpUpdateOffer] = useState<AcpUpdateOffer | null>(null)
@@ -896,6 +898,7 @@ export function App(): React.JSX.Element {
         currentProjectId={projectId}
         recentProjects={allProjects}
         showPlanUsage={!local && (settings?.showPlanUsage ?? false)}
+        pendingApprovals={pendingApprovals.count}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenDetails={() => setDetailsOpen(true)}
       />
@@ -1089,7 +1092,15 @@ export function App(): React.JSX.Element {
           onUpdate={(patch) => void updateSettings(patch)}
         />
       )}
-      <ProjectDetailDialog project={project} open={detailsOpen} onOpenChange={setDetailsOpen} />
+      <ProjectDetailDialog
+        project={project}
+        open={detailsOpen}
+        onOpenChange={(open) => {
+          setDetailsOpen(open)
+          if (!open) pendingApprovals.reload()
+        }}
+        onNetworkChanged={pendingApprovals.reload}
+      />
       <AcpUpdateDialog
         offer={acpUpdateOffer}
         onAnswer={(update) => void answerAcpUpdate(update)}

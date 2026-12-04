@@ -195,6 +195,28 @@ export async function sbxPolicyAllowNetwork(sandboxName: string, resource: strin
   await runOk(['policy', 'allow', 'network', '--sandbox', sandboxName, resource])
 }
 
+/**
+ * `sbx policy approval ls --json` の出力（JSON をそのまま）。
+ * `approval` サブコマンドの無い sbx（未知のコマンドで失敗する、またはヘルプが出て JSON にならない）では null。
+ */
+export async function sbxPolicyApprovalLs(): Promise<unknown> {
+  const result = await run(['policy', 'approval', 'ls', '--json'])
+  if (result.code !== 0) {
+    if (/unknown (command|flag)/i.test(result.stderr + result.stdout)) return null
+    throw new SbxCommandError(`sbx policy approval ls --json failed with code ${String(result.code)}`, result)
+  }
+  try {
+    return JSON.parse(result.stdout) as unknown
+  } catch {
+    return null
+  }
+}
+
+/** 承認待ちに選択肢を選んで答える。 */
+export async function sbxPolicyApprovalRespond(approvalId: string, option: string): Promise<void> {
+  await runOk(['policy', 'approval', 'respond', approvalId, '--option', option])
+}
+
 export async function sbxSecretSet(service: string, value: string): Promise<void> {
   await runOk(['secret', 'set', service], { input: value })
 }

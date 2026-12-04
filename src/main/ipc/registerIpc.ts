@@ -10,6 +10,7 @@ import {
 import type { TranscriptAction } from '@shared/types/transcript'
 import type { AppSettings } from '@shared/types/settings'
 import type { SavedTab } from '@shared/types/session'
+import type { ApprovalOption } from '@shared/types/network'
 import { AGENT_TABLE } from '@shared/agentTable'
 import type { NewFileKind } from '@shared/fileKinds'
 import {
@@ -30,7 +31,13 @@ import {
 } from '../domain/projectService'
 import { confirmRelinkRecreatedSandbox } from '../domain/recreatedSandboxService'
 import { openSandboxTerminal, openSbxLoginTerminal } from '../domain/terminal'
-import { allowNetworkHost, getNetworkBlocks, setNetworkHostIgnored } from '../domain/networkPolicyService'
+import {
+  allowNetworkHost,
+  getNetworkBlocks,
+  getPendingApprovals,
+  respondApproval,
+  setNetworkHostIgnored
+} from '../domain/networkPolicyService'
 import { applyPlanUsageSetting, getPlanUsageState, refreshPlanUsage } from '../domain/planUsageService'
 import { checkAuthStatus, openLoginTerminal, setApiKey } from '../domain/authService'
 import { getCliInstallStatus, installCli, uninstallCli } from '../domain/cliInstallService'
@@ -191,6 +198,11 @@ export function registerIpc(): void {
   ipcMain.handle(IpcChannel.ProjectsStop, (_event, id: string) => stopProject(id))
   ipcMain.handle(IpcChannel.ProjectsOpenDataDir, (_event, id: string, kind: DataDirKind) => openDataDir(id, kind))
   ipcMain.handle(IpcChannel.ProjectsNetworkBlocks, (_event, id: string) => getNetworkBlocks(id))
+  ipcMain.handle(IpcChannel.ProjectsPendingApprovals, (_event, id: string) => getPendingApprovals(id))
+  ipcMain.handle(
+    IpcChannel.ProjectsRespondApproval,
+    (_event, id: string, approvalId: string, option: ApprovalOption) => respondApproval(id, approvalId, option)
+  )
   ipcMain.handle(IpcChannel.ProjectsAllowNetworkHost, (_event, id: string, host: string) => allowNetworkHost(id, host))
   ipcMain.handle(IpcChannel.ProjectsSetNetworkHostIgnored, (_event, id: string, host: string, ignored: boolean) =>
     setNetworkHostIgnored(id, host, ignored)

@@ -21,7 +21,7 @@ import type { AppSettings } from './types/settings'
 import type { CliInstallResult, CliInstallStatus } from './types/cli'
 import type { PlanUsageState } from './planUsage'
 import type { SbxLsEntry } from './types/sbx'
-import type { NetworkBlocks } from './types/network'
+import type { ApprovalOption, NetworkBlocks, PendingApprovals } from './types/network'
 import type { NewFileKind } from './fileKinds'
 import type { Bookmark } from './types/browser'
 import type { ChatTarget, DraftInsertion } from './chatDraft'
@@ -47,6 +47,8 @@ export const IpcChannel = {
   ProjectsNetworkBlocks: 'projects:networkBlocks',
   ProjectsAllowNetworkHost: 'projects:allowNetworkHost',
   ProjectsSetNetworkHostIgnored: 'projects:setNetworkHostIgnored',
+  ProjectsPendingApprovals: 'projects:pendingApprovals',
+  ProjectsRespondApproval: 'projects:respondApproval',
   ProjectsSetSystemPrompt: 'projects:setSystemPrompt',
   ProjectsRelinkRecreatedSandbox: 'projects:relinkRecreatedSandbox',
   AppOpenProjectManager: 'app:openProjectManager',
@@ -298,8 +300,12 @@ export interface RendererApi {
      * このプロジェクトの最新のログファイルがあれば、それを選択した状態で開く。
      */
     openDataDir(id: string, kind: DataDirKind): Promise<void>
-    /** `sbx policy log` で拒否された通信のうち、いまのルールでもまだ通らないもの。 */
+    /** 承認待ち（`sbx policy approval ls`）と、`sbx policy log` で拒否された通信のうち、いまのルールでもまだ通らないもの。 */
     networkBlocks(id: string): Promise<NetworkBlocks>
+    /** このプロジェクトのサンドボックスの承認待ち。 */
+    pendingApprovals(id: string): Promise<PendingApprovals>
+    /** 承認待ちに答える（`sbx policy approval respond`）。もう承認待ちでなければ `APPROVAL_NOT_PENDING_MARKER` の例外。 */
+    respondApproval(id: string, approvalId: string, option: ApprovalOption): Promise<void>
     /** 宛先 `host:port` への通信を、このプロジェクトのサンドボックスだけに許可する（`sbx policy allow network --sandbox`）。 */
     allowNetworkHost(id: string, host: string): Promise<void>
     /** 宛先をプロジェクトの無視リストに入れる／外す。 */
