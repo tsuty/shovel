@@ -1,5 +1,6 @@
 import { compareByMessageId, describeMessageIdComparison, SnapshotAccumulator } from '@main/acp/snapshotRecord'
 import type { SnapshotEntry } from '@shared/types/session'
+import { snapshotEntriesToEvents } from '@shared/snapshotEvents'
 import type { ToolCallPayload, TranscriptEvent } from '@shared/types/transcript'
 
 function agentEntry(id: string, messageId?: string): SnapshotEntry {
@@ -61,6 +62,23 @@ function toolCall(id: string, groupId: string, extra: Partial<ToolCallPayload> =
 }
 
 describe('SnapshotAccumulator', () => {
+  it('ターンの失敗（停止理由とエラーの文言）を SYSTEM エントリとして残し、イベントへ戻せる', () => {
+    const acc = new SnapshotAccumulator()
+    acc.track([
+      { type: 'stopReason', id: 's1', reason: 'auth_required' },
+      { type: 'stopReason', id: 's2', reason: 'error', detail: 'Internal error' }
+    ])
+    const entries = acc.snapshotEntries()
+    expect(entries).toEqual([
+      { id: 's1', role: 'SYSTEM', markdown: '', stopReason: 'auth_required' },
+      { id: 's2', role: 'SYSTEM', markdown: 'Internal error', stopReason: 'error' }
+    ])
+    expect(snapshotEntriesToEvents(entries)).toEqual([
+      { type: 'stopReason', id: 's1', reason: 'auth_required' },
+      { type: 'stopReason', id: 's2', reason: 'error', detail: 'Internal error' }
+    ])
+  })
+
   it('確定したブロックを最初に現れた順で保存する（ストリーミング中のものは保存しない）', () => {
     const acc = new SnapshotAccumulator()
     acc.track([

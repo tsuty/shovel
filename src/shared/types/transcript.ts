@@ -212,9 +212,10 @@ export type TranscriptEvent =
   | { type: 'compaction'; id: string; summary: string; state: CompactionState }
   /**
    * ターンが `end_turn` 以外の理由で終わった（ACP `session/prompt` の `stopReason`）。ターンの末尾に1行で出し、
-   * スナップショットにも残す。`reason` は ACP の値をそのまま運ぶ。
+   * スナップショットにも残す。`reason` は ACP の値をそのまま運ぶ。`session/prompt` がエラーで返ったときは
+   * shovel 独自の `auth_required`（認証エラー）か `error`（それ以外。`detail` はエラーの文言）。
    */
-  | { type: 'stopReason'; id: string; reason: string }
+  | { type: 'stopReason'; id: string; reason: string; detail?: string }
   /** エージェントが付けたセッションのタイトル（`session_info_update`）。タブ名に反映する。 */
   | { type: 'title'; title: string }
   /** `blockMarkdown` で描いたブロックに続きが届く。以降の `stream` はその下にプレーンテキストで足す。 */

@@ -5,6 +5,7 @@ import type { SessionMeta } from '@shared/types/session'
 import type { DiffLayout } from '@shared/types/settings'
 import type { AttachmentChip } from '@shared/types/transcript'
 import type { DraftInsertion } from '@shared/chatDraft'
+import { isAuthRequiredMessage } from '@shared/authMarker'
 import { initialTranscriptState, transcriptReducer } from '../transcriptState'
 import { flushAllEditors } from '../editorRegistry'
 import { notifyTurnEnd } from '../turnEnd'
@@ -26,6 +27,7 @@ export function SessionView({
   onStatusChange,
   onRefreshed,
   onTitleChange,
+  onAuthRequired,
   sendKey,
   diffLayout
 }: {
@@ -41,6 +43,8 @@ export function SessionView({
   onRefreshed?: (snapshotId: string) => void
   /** エージェントがセッションにタイトルを付けた。 */
   onTitleChange?: (title: string) => void
+  /** ターンがエージェントの認証エラーで失敗した。認証画面を出す。 */
+  onAuthRequired?: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [state, dispatch] = useReducer(transcriptReducer, initialTranscriptState)
@@ -117,6 +121,11 @@ export function SessionView({
         attachments.map((c) => c.path)
       )
       setAttachments([])
+    } catch (err) {
+      // 失敗の理由はトランスクリプトに1行で出る。認証エラーなら認証画面も出す。
+      const message = err instanceof Error ? err.message : String(err)
+      if (isAuthRequiredMessage(message)) onAuthRequired?.()
+      else console.error(err)
     } finally {
       setSending(false)
       // 中断・失敗でも途中までの編集は残りうるので、成否に関わらず読み直させる。

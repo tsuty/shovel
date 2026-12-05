@@ -1005,6 +1005,7 @@ export function App(): React.JSX.Element {
                       onStatusChange={(status) => updateTabStatus(tab.sessionId, status)}
                       onRefreshed={(snapshotId) => handleRefreshed(tab.sessionId, snapshotId)}
                       onTitleChange={(title) => renameTab(tab.sessionId, title)}
+                      onAuthRequired={() => openAuthDialog(() => {})}
                     />
                   ) : tab.kind === 'history' ? (
                     <HistoryView

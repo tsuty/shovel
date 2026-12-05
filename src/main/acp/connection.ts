@@ -54,6 +54,7 @@ import { acpPackageSpec, recordAcpVersion } from '../domain/acpVersionService'
 import { AUTH_REQUIRED_MARKER } from '@shared/authMarker'
 import { RESTORE_UNSUPPORTED_MARKER } from '@shared/restoreMarker'
 import { AfterTurnTracker } from './afterTurn'
+import { ActiveSessionHandle, isSessionMessage, type LoopMessage, type SessionHandle } from './sessionHandle'
 
 /** `initialize` のアイドルタイムアウト（既定 180 秒）。 */
 const INITIALIZE_IDLE_TIMEOUT_MS = 180_000
@@ -255,6 +256,15 @@ export async function openAcpSession(
       afterTurn.turnEnded()
       persistAfterTurn()
     },
+    onTurnFailed: (error) => {
+      closeOpenBlocks()
+      const event: TranscriptEvent = isAuthRequiredError(error)
+        ? { type: 'stopReason', id: randomUUID(), reason: 'auth_required' }
+        : { type: 'stopReason', id: randomUUID(), reason: 'error', detail: errorMessage(error) }
+      snapshotAcc.track([event])
+      callbacks.onEvent(event)
+      persistAfterTurn()
+    },
     onUpdate: (update) => afterTurn.update(update)
   }
 
@@ -373,7 +383,7 @@ export async function openAcpSession(
     const { session, unsupported } = await createAgentSession(ctx)
     if (unsupported) notifySystemPromptUnsupported()
     return {
-      session,
+      session: new ActiveSessionHandle(session),
       modes: session.modes,
       configOptions: session.newSessionResponse.configOptions,
       replayed: [],
@@ -689,6 +699,8 @@ export async function openAcpSession(
         await currentSession.prompt(promptBlocks)
       } catch (err) {
         afterTurn.turnEnded()
+        // 認証エラーなら、renderer が認証画面を出せるように目印を付ける。
+        if (isAuthRequiredError(err)) throw new Error(AUTH_REQUIRED_MARKER, { cause: err })
         throw err
       } finally {
         cancelPendingRequests()
@@ -777,7 +789,8 @@ export async function openAcpSession(
       translator.reset()
 
       const { session: newSession, unsupported } = await createAgentSession(ready.ctx)
-      currentSession = newSession
+      const newHandle = new ActiveSessionHandle(newSession)
+      currentSession = newHandle
       currentAcpSessionId = newSession.sessionId
       const newMetaState = initialMetaState(newSession.modes, newSession.newSessionResponse.configOptions)
       resolvedMetaState.modes = newMetaState.modes
@@ -790,7 +803,7 @@ export async function openAcpSession(
       callbacks.onEvent({ type: 'reset', sessionId })
       if (unsupported) notifySystemPromptUnsupported()
       callbacks.onEvent({ ...resolvedMetaState, type: 'sessionMeta' })
-      void runUpdateLoop(newSession, translator, callbacks, resolvedMetaState, snapshotAcc, loopHooks, applyAgentTitle)
+      void runUpdateLoop(newHandle, translator, callbacks, resolvedMetaState, snapshotAcc, loopHooks, applyAgentTitle)
       return snapshotId
     },
     async listAgentSessions() {
@@ -843,17 +856,6 @@ export async function openAcpSession(
 }
 
 /**
- * `runUpdateLoop` から見たセッションの最小インターフェース。
- * `ActiveSession` はそのまま、復元したセッションは `ManualSession` が満たす。
- */
-interface SessionHandle {
-  readonly sessionId: string
-  nextUpdate(): Promise<ActiveSessionMessage>
-  prompt(blocks: ContentBlock[]): Promise<PromptResponse>
-  dispose(): void
-}
-
-/**
  * `session/load` / `session/resume` で開いたセッション用の `SessionHandle`。
  * `session/update` 通知を自前のキューへ積み、`ActiveSession` と同じ
  * 「`nextUpdate()` で1件ずつ」の形に揃える。`session/prompt` の応答は
@@ -873,10 +875,10 @@ async function waitForDelivery(done: () => boolean, timeoutMs: number): Promise<
 }
 
 class ManualSession implements SessionHandle {
-  private readonly queued: ActiveSessionMessage[] = []
+  private readonly queued: LoopMessage[] = []
   /** これまでに受け取った `session/update` の通数（replay の取りこぼし検出用）。 */
   receivedUpdates = 0
-  private waiting: ((message: ActiveSessionMessage) => void) | null = null
+  private waiting: ((message: LoopMessage) => void) | null = null
   private disposed = false
 
   constructor(
@@ -886,7 +888,7 @@ class ManualSession implements SessionHandle {
     private readonly onDispose: () => void
   ) {}
 
-  enqueue(message: ActiveSessionMessage): void {
+  enqueue(message: LoopMessage): void {
     if (this.disposed) return
     if (message.kind === 'session_update') this.receivedUpdates++
     const waiting = this.waiting
@@ -904,26 +906,32 @@ class ManualSession implements SessionHandle {
    * と確定させるために使う（以降に届くものはライブの更新）。
    */
   drainQueued(): ActiveSessionMessage[] {
-    return this.queued.splice(0, this.queued.length)
+    return this.queued.splice(0, this.queued.length).filter(isSessionMessage)
   }
 
-  nextUpdate(): Promise<ActiveSessionMessage> {
+  nextUpdate(): Promise<LoopMessage> {
     const queued = this.queued.shift()
     if (queued) return Promise.resolve(queued)
     // dispose 済みなら永久に解決しない Promise を返す。runUpdateLoop は
     // ActiveSession の場合と同じく「もう更新は来ない」状態で止まればよい。
-    if (this.disposed) return new Promise<ActiveSessionMessage>(() => {})
-    return new Promise<ActiveSessionMessage>((resolve) => {
+    if (this.disposed) return new Promise<LoopMessage>(() => {})
+    return new Promise<LoopMessage>((resolve) => {
       this.waiting = resolve
     })
   }
 
   async prompt(blocks: ContentBlock[]): Promise<PromptResponse> {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-    const response = (await this.ctx.request(this.promptMethod, {
-      sessionId: this.sessionId,
-      prompt: blocks
-    })) as PromptResponse
+    let response: PromptResponse
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      response = (await this.ctx.request(this.promptMethod, {
+        sessionId: this.sessionId,
+        prompt: blocks
+      })) as PromptResponse
+    } catch (err) {
+      this.enqueue({ kind: 'turnFailed', error: err })
+      throw err
+    }
     this.enqueue({ kind: 'stop', response, stopReason: response.stopReason })
     return response
   }
@@ -1043,6 +1051,8 @@ function handleSessionMessage(
 /** `runUpdateLoop` が処理した `stop` と更新の通知先。 */
 interface LoopHooks {
   onStop: () => void
+  /** `session/prompt` がエラーで返り、そのターンの更新を処理し終えたとき。 */
+  onTurnFailed: (error: unknown) => void
   onUpdate: (update: SessionUpdate) => void
 }
 
@@ -1057,12 +1067,16 @@ async function runUpdateLoop(
 ): Promise<void> {
   // prompt() の完了は `stop` メッセージとして下のループに流れてくる。
   for (;;) {
-    let message: ActiveSessionMessage
+    let message: LoopMessage
     try {
       message = await session.nextUpdate()
     } catch {
       // セッションが閉じられた（dispose/接続終了）。ループを終える。
       return
+    }
+    if (message.kind === 'turnFailed') {
+      hooks.onTurnFailed(message.error)
+      continue
     }
     handleSessionMessage(message, translator, callbacks, metaState, snapshotAcc, hooks.onStop, onTitle)
     if (message.kind === 'session_update') hooks.onUpdate(message.update)

@@ -99,7 +99,10 @@ export interface SnapshotEntry {
    * ローカル記録と `session/load` の replay の比較に使う。
    */
   messageId?: string
-  /** `SYSTEM` エントリのうち、ターンの停止理由を示すもの（ACP の `stopReason`）。 */
+  /**
+   * `SYSTEM` エントリのうち、ターンの停止理由を示すもの（ACP の `stopReason`、または shovel 独自の
+   * `auth_required` / `error`）。`error` のときは `markdown` にエラーの文言を入れる。
+   */
   stopReason?: string
   /** AGENT ブロックに含まれていた画像の形式（画像そのものは保存しない）。 */
   images?: { mimeType: string }[]

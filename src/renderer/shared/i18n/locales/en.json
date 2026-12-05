@@ -509,6 +509,8 @@
       "max_tokens": "The reply was cut off because it reached the output limit",
       "max_turn_requests": "Stopped because the turn reached its request limit",
       "refusal": "The agent declined this request",
+      "auth_required": "Stopped because the agent is not signed in. Sign in and send again",
+      "error": "Stopped because of an error",
       "other": "The turn ended (reason: {{reason}})"
     },
     "compaction": {

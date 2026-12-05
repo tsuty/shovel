@@ -11,7 +11,12 @@ export function snapshotEntriesToEvents(entries: SnapshotEntry[]): TranscriptEve
       continue
     }
     if (entry.role === 'SYSTEM' && entry.stopReason) {
-      events.push({ type: 'stopReason', id: entry.id, reason: entry.stopReason })
+      events.push({
+        type: 'stopReason',
+        id: entry.id,
+        reason: entry.stopReason,
+        ...(entry.markdown ? { detail: entry.markdown } : {})
+      })
       continue
     }
     if (entry.role === 'COMPACTION') {

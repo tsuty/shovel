@@ -104,7 +104,7 @@ export class SnapshotAccumulator {
         this.entries.set(e.id, entry)
       } else if (e.type === 'stopReason') {
         this.place(e.id)
-        this.entries.set(e.id, { id: e.id, role: 'SYSTEM', markdown: '', stopReason: e.reason })
+        this.entries.set(e.id, { id: e.id, role: 'SYSTEM', markdown: e.detail ?? '', stopReason: e.reason })
       } else if (e.type === 'compaction') {
         this.place(e.id)
         this.entries.set(e.id, { id: e.id, role: 'COMPACTION', markdown: e.summary, compaction: { ...e.state } })

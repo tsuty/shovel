@@ -29,7 +29,7 @@ export interface RenderBlock {
   noticeKey?: string
   /** SYSTEM ブロックのうち、エージェントの `notice` 由来のもの。`markdown` はその見出し（プレーンテキスト）。 */
   agentNotice?: { severity: string; description?: string }
-  /** SYSTEM ブロックのうち、ターンの停止理由（ACP の `stopReason`）を示すもの。 */
+  /** SYSTEM ブロックのうち、ターンの停止理由を示すもの。`markdown` はエラーの文言（`error` のとき）。 */
   stopReason?: string
   /** AGENT ブロックに含まれていた画像。 */
   images?: TranscriptImage[]
@@ -267,7 +267,13 @@ export function transcriptReducer(state: TranscriptState, event: TranscriptEvent
         order: [...state.order, { kind: 'block', id: event.id }],
         blocks: {
           ...state.blocks,
-          [event.id]: { id: event.id, role: 'SYSTEM', markdown: '', streaming: false, stopReason: event.reason }
+          [event.id]: {
+            id: event.id,
+            role: 'SYSTEM',
+            markdown: event.detail ?? '',
+            streaming: false,
+            stopReason: event.reason
+          }
         }
       }
     case 'compaction': {

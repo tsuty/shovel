@@ -230,10 +230,10 @@ function AgentNoticeView({ block }: { block: RenderBlock }): React.JSX.Element {
 }
 
 /** 文言のあるターンの停止理由。`cancelled` 以外は、返信が途中で終わったことを目立たせる。 */
-const STOP_REASONS = ['cancelled', 'max_tokens', 'max_turn_requests', 'refusal']
+const STOP_REASONS = ['cancelled', 'max_tokens', 'max_turn_requests', 'refusal', 'auth_required', 'error']
 
-/** ターンが `end_turn` 以外で終わった理由を1行で出す。 */
-function StopReasonView({ reason }: { reason: string }): React.JSX.Element {
+/** ターンが `end_turn` 以外で終わった理由を1行で出す。`detail` はエラーの文言。 */
+function StopReasonView({ reason, detail }: { reason: string; detail?: string }): React.JSX.Element {
   const { t } = useTranslation()
   const known = STOP_REASONS.includes(reason)
   return (
@@ -244,6 +244,7 @@ function StopReasonView({ reason }: { reason: string }): React.JSX.Element {
       )}
     >
       {known ? t(`transcript.stopReason.${reason}`) : t('transcript.stopReason.other', { reason })}
+      {detail && <div className="whitespace-pre-wrap break-words text-muted-foreground">{detail}</div>}
     </div>
   )
 }
@@ -299,7 +300,7 @@ function BlockView({
     return <AgentNoticeView block={block} />
   }
   if (block.stopReason) {
-    return <StopReasonView reason={block.stopReason} />
+    return <StopReasonView reason={block.stopReason} detail={block.markdown || undefined} />
   }
   if (block.role === 'SYSTEM' || block.role === 'COMPLETION') {
     return (
