@@ -1,16 +1,21 @@
-# npm 依存（pnpm-lock.yaml）の更新 PR を週 1 回（金曜）作る。
+# npm 依存（pnpm-lock.yaml）の更新 PR を毎日チェックして作る。
 # package.json は固定バージョン表記なので、increase で package.json と lockfile の両方を更新させる。
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: friday
+      interval: daily
       time: '09:00'
       timezone: Asia/Tokyo
     versioning-strategy: increase
     open-pull-requests-limit: 10
+    # リリースから 7 日以上経った版だけを更新対象にする（セキュリティアップデートは対象外ですぐ PR になる）。
+    # electron はセキュリティ修正を含むリリースが多いので待たずに取り込む
+    cooldown:
+      default-days: 7
+      exclude:
+        - electron
     # TypeScript は 6 系に留める（docs/DEVELOPMENT.md）。7 系へのメジャー更新の PR は作らせない
     ignore:
       - dependency-name: typescript

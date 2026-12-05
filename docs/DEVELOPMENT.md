@@ -191,7 +191,9 @@ sbx diagnose
   **依存のバージョン表記**: `package.json` の依存は `^` などの範囲指定を付けず、固定
   バージョンで書く（`package.json` を見れば実際に入っているバージョンがわかるように
   するため）。`pnpm-workspace.yaml` の `saveExact: true` により、`pnpm add` でも固定表記で
-  追加される。更新は Dependabot（`.github/dependabot.yml`）が週 1 回（金曜）PR を作る。
+  追加される。更新は Dependabot（`.github/dependabot.yml`）が毎日チェックして PR を作る。
+  リリースから 7 日未満の版は対象にしない（`cooldown`。`electron` とセキュリティアップデートは
+  待たずに PR になる）。
   `versioning-strategy: increase` で `package.json` と `pnpm-lock.yaml` の両方が更新される。
   一緒に上げるべきパッケージ群（`@codemirror/*`・React 系など）は 1 つの PR にまとめている。
 
