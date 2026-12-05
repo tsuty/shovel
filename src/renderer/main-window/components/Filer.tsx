@@ -606,7 +606,7 @@ function FilerRow({
       style={style}
       data-relpath={entry.relPath}
       className={cn(
-        'flex cursor-pointer items-center gap-1 truncate rounded px-1 text-sm hover:bg-accent',
+        'flex cursor-pointer select-none items-center gap-1 truncate rounded px-1 text-sm hover:bg-accent',
         (node.isSelected || isDropTarget) && 'bg-accent',
         entry.ignored && 'opacity-45'
       )}
