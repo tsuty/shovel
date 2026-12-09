@@ -21,7 +21,7 @@ import { TextFileEditor } from './components/TextFileEditor'
 import { Commands } from './components/Commands'
 import { HistoryView, type ReadOnlyKind } from './components/HistoryView'
 import { useSettings } from '../shared/useSettings'
-import { SettingsDialog } from '../shared/components/SettingsDialog'
+import { SettingsDialog, type SettingsSection } from '../shared/components/SettingsDialog'
 import { AuthDialog } from './components/AuthDialog'
 import { AcpUpdateDialog } from './components/AcpUpdateDialog'
 import { ProjectDetailDialog } from '../shared/components/ProjectDetailDialog'
@@ -221,6 +221,8 @@ export function App(): React.JSX.Element {
   /** 前面のペインの前面のタブの中身の要素。ページ内検索の対象。 */
   const [activePaneEl, setActivePaneEl] = useState<HTMLDivElement | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  /** 設定ダイアログを開いたときに出す分類。 */
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('general')
   const [authOpen, setAuthOpen] = useState(false)
   /** 認証画面でログインを確かめられたときにすること（新しいチャットを開く、など）。 */
   const authConfirmedRef = useRef<() => void>(() => {})
@@ -899,7 +901,10 @@ export function App(): React.JSX.Element {
         recentProjects={allProjects}
         showPlanUsage={!local && (settings?.showPlanUsage ?? false)}
         pendingApprovals={pendingApprovals.count}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={() => {
+          setSettingsSection('general')
+          setSettingsOpen(true)
+        }}
         onOpenDetails={() => setDetailsOpen(true)}
       />
       <div className="flex flex-1 overflow-hidden">
@@ -922,6 +927,10 @@ export function App(): React.JSX.Element {
           onRecordsDeleted={closeRecordTabs}
           chatTargets={chatTargets}
           onAddToContext={attachToChat}
+          onOpenSettings={() => {
+            setSettingsSection('apps')
+            setSettingsOpen(true)
+          }}
           bookmarks={bookmarks}
           onNewBrowserTab={() => openBrowserTab()}
           onOpenBookmark={(bookmark) => openBrowserTab(bookmark.url)}
@@ -1091,6 +1100,7 @@ export function App(): React.JSX.Element {
           onOpenChange={setSettingsOpen}
           settings={settings}
           onUpdate={(patch) => void updateSettings(patch)}
+          initialSection={settingsSection}
         />
       )}
       <ProjectDetailDialog

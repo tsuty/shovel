@@ -23,6 +23,7 @@ import type { PlanUsageState } from './planUsage'
 import type { SbxLsEntry } from './types/sbx'
 import type { ApprovalOption, NetworkBlocks, PendingApprovals } from './types/network'
 import type { NewFileKind } from './fileKinds'
+import type { AppPathStatus, OpenWithAppEntry } from './openWith'
 import type { Bookmark } from './types/browser'
 import type { ChatTarget, DraftInsertion } from './chatDraft'
 
@@ -58,6 +59,10 @@ export const IpcChannel = {
   CliStatus: 'cli:status',
   CliInstall: 'cli:install',
   CliUninstall: 'cli:uninstall',
+  OpenWithCheckPath: 'openWith:checkPath',
+  OpenWithPickPath: 'openWith:pickPath',
+  OpenWithListFor: 'openWith:listFor',
+  OpenWithOpen: 'openWith:open',
   PlanUsageGet: 'planUsage:get',
   PlanUsageRefresh: 'planUsage:refresh',
   PlanUsageChanged: 'planUsage:changed',
@@ -251,6 +256,17 @@ export interface RendererApi {
     onChanged(cb: (settings: AppSettings) => void): () => void
   }
   /** コマンドラインツール `shovel`（設定ダイアログから入れ外しする）。 */
+  /** 登録したアプリケーションで開く。登録そのものは `settings.openWithApps`。 */
+  openWith: {
+    /** アプリのパスが実在して起動できるか。名前だけなら PATH から探す。 */
+    checkPath(appPath: string): Promise<AppPathStatus>
+    /** アプリを選ぶダイアログ。キャンセルなら null。 */
+    pickPath(): Promise<string | null>
+    /** ファイラーで右クリックした対象に出すアプリ。 */
+    listFor(projectId: string, relPath: string): Promise<OpenWithAppEntry[]>
+    /** 起動に失敗したら、`parseOpenWithError` で読めるメッセージで reject する。 */
+    open(projectId: string, relPath: string, appId: string): Promise<void>
+  }
   cli: {
     status(): Promise<CliInstallStatus>
     install(): Promise<CliInstallResult>

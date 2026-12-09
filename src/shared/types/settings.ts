@@ -1,3 +1,5 @@
+import type { OpenWithApp } from '../openWith'
+
 /** テーマ・文字サイズ・言語・自動添付などの設定。 */
 export interface AppSettings {
   locale: 'en' | 'ja' | null
@@ -25,6 +27,8 @@ export interface AppSettings {
   diffLayout: DiffLayout
   /** Header にプランの使用率（Claude のサブスクリプション）を表示するか。 */
   showPlanUsage: boolean
+  /** ファイラーの「アプリケーションで開く ▸」に出すアプリ（登録順）。 */
+  openWithApps: OpenWithApp[]
 }
 
 export type DiffLayout = 'split' | 'unified'

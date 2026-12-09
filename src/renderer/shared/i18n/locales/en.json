@@ -219,7 +219,10 @@
     "refresh": "Refresh",
     "openInFinder": "Open in Finder",
     "openInExplorer": "Open in Explorer",
-    "openInFileManager": "Open in file manager"
+    "openInFileManager": "Open in file manager",
+    "openWith": "Open with application",
+    "openWithNone": "No matching applications",
+    "openWithRegister": "Register applications…"
   },
   "fileStatus": {
     "copyPath": "Click to copy the path",
@@ -399,7 +402,6 @@
     "showPlanUsage": "Show plan usage",
     "showPlanUsageHint": "If you use a Claude subscription (Pro / Max / Team, etc.), shows session and weekly usage at the top right. It runs /usage inside a running sandbox. Not available when using an API key.",
     "cli": {
-      "title": "Command line tool",
       "hint": "Type “shovel <folder>” in a terminal (the current directory if omitted) to open that folder's project. If there is no project yet, it is added from the sandbox whose workspace is the folder (no sandbox is created).",
       "loading": "Checking…",
       "dev": "Not available when running from source. Use a packaged build of shovel.",
@@ -430,6 +432,42 @@
         "stale": "Set up by an older version. Reinstall the package.",
         "foreign": "Another file is there."
       }
+    },
+    "openWith": {
+      "hint": "Register apps shown under \"Open with application\" in the file tree's right-click menu. Shared by all projects.",
+      "empty": "No applications registered.",
+      "add": "Add",
+      "edit": "Edit",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "editTitle": "Edit application",
+      "name": "Name",
+      "path": "Application path",
+      "pick": "Choose…",
+      "pathMissing": "Not found.",
+      "pathNotExecutable": "Not an executable file.",
+      "batchFile": ".bat / .cmd files can't be registered.",
+      "args": "Arguments (one per line)",
+      "argsHint": "$target (or ${target} when followed by other characters) is replaced with the absolute path of the file or folder. Write $$ for a literal $. No shell is involved, so a path with spaces is still passed as one argument.",
+      "unknownVariable": "Unsupported variables: {{names}} (only $target is available)",
+      "noTarget": "No $target, so the path won't be passed.",
+      "macArgs": "Arguments are opened as files. To pass them as launch arguments, put --args on a line before them (not delivered to an app that's already running).",
+      "targets": "Opens",
+      "files": "Files",
+      "folders": "Folders",
+      "filesMatching": "Files ({{patterns}})",
+      "noTargetKind": "Choose files, folders, or both.",
+      "patterns": "File name patterns (one per line)",
+      "patternsHint": "* matches any characters and ? matches one. Case-insensitive (e.g. *.xls* matches .xls / .xlsx / .xlsm). Leave empty for all files.",
+      "preview": "Command to run (example)",
+      "addTitle": "Add application"
+    },
+    "sections": {
+      "general": "General",
+      "display": "Display",
+      "chat": "Chat",
+      "apps": "Applications",
+      "cli": "Command line tool"
     }
   },
   "history": {
@@ -589,6 +627,14 @@
       "noApt": "The sandbox doesn't have the Node.js (npx) needed to start the agent, and it couldn't be installed automatically because apt-get isn't available. Install Node.js and npm in the sandbox, then try again.",
       "noSudo": "The sandbox doesn't have the Node.js (npx) needed to start the agent, and it couldn't be installed automatically because sudo isn't available. Install Node.js and npm in the sandbox, then try again.",
       "failed": "Couldn't install the Node.js (npx) needed to start the agent in the sandbox. Try again. If that doesn't help, run this in a terminal:\n\nsbx exec {{sandbox}} sudo apt-get install -y nodejs-24 npm"
+    },
+    "openWith": {
+      "appNotFound": "The application is no longer registered. Check Settings.",
+      "notApplicable": "\"{{detail}}\" isn't registered to open this item.",
+      "invalid": "\"{{detail}}\" has an invalid registration. Fix it in Settings.",
+      "missing": "Application not found: {{detail}}",
+      "notExecutable": "The application can't be executed: {{detail}}",
+      "launchFailed": "Couldn't start the application: {{detail}}"
     }
   },
   "mainWindow": {

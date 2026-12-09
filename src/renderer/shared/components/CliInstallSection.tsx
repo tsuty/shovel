@@ -3,9 +3,8 @@ import { useTranslation } from 'react-i18next'
 import type { CliInstallStatus } from '@shared/types/cli'
 import { friendlyErrorMessage } from '../friendlyError'
 import { Button } from './ui/button'
-import { InfoTip } from './InfoTip'
 
-/** 設定ダイアログの「コマンドラインツール」欄。状態の表示と、入れる・外すボタン。 */
+/** 設定ダイアログの「コマンドラインツール」の分類。状態の表示と、入れる・外すボタン。見出しは設定ダイアログが出す。 */
 export function CliInstallSection(): React.JSX.Element | null {
   const { t } = useTranslation()
   const [status, setStatus] = useState<CliInstallStatus | null>(null)
@@ -43,10 +42,6 @@ export function CliInstallSection(): React.JSX.Element | null {
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="flex items-center gap-1 text-muted-foreground">
-        {t('settings.cli.title')}
-        <InfoTip text={t('settings.cli.hint')} />
-      </span>
       {!status ? (
         !error && <span className="text-xs text-muted-foreground">{t('settings.cli.loading')}</span>
       ) : !status.available ? (

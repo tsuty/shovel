@@ -40,6 +40,7 @@ export function Sidebar({
   onRecordsDeleted,
   chatTargets,
   onAddToContext,
+  onOpenSettings,
   bookmarks,
   onNewBrowserTab,
   onOpenBookmark,
@@ -67,6 +68,8 @@ export function Sidebar({
   onRecordsDeleted: (fileNames: string[]) => void
   chatTargets: ChatTarget[]
   onAddToContext: (relPath: string, targetId: string) => void
+  /** 設定ダイアログを開く（ファイラーの「アプリケーションを登録…」）。 */
+  onOpenSettings: () => void
   bookmarks: Bookmark[]
   onNewBrowserTab: () => void
   onOpenBookmark: (bookmark: Bookmark) => void
@@ -145,6 +148,7 @@ export function Sidebar({
               onOpenInBrowser={onOpenInBrowser}
               chatTargets={local ? undefined : chatTargets}
               onAddToContext={onAddToContext}
+              onOpenSettings={onOpenSettings}
             />
           )}
           {panel === 'browser' && (

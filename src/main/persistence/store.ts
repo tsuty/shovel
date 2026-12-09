@@ -40,7 +40,8 @@ const defaults = {
     previewFontFamily: null,
     sendKey: 'enter',
     diffLayout: 'split',
-    showPlanUsage: false
+    showPlanUsage: false,
+    openWithApps: []
   },
   sessionTitleOverrides: {},
   commandHistory: {},

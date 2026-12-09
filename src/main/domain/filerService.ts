@@ -31,13 +31,13 @@ const IMAGE_MIME_BY_EXT: Record<string, string> = {
 /** これより大きい画像は IPC で丸ごと渡さず、OS のアプリに任せる。 */
 const MAX_IMAGE_PREVIEW_BYTES = 20 * 1024 * 1024
 
-function requireProject(projectId: string): Project {
+export function requireProject(projectId: string): Project {
   const project = projectsStore.list().find((p) => p.id === projectId)
   if (!project) throw new Error(`project not found: ${projectId}`)
   return project
 }
 
-function resolveAbsolute(project: Project, relPath: string): string {
+export function resolveAbsolute(project: Project, relPath: string): string {
   const abs = path.join(project.hostPath, relPath)
   const rel = path.relative(project.hostPath, abs)
   if (rel.startsWith('..')) throw new Error(`path escapes project root: ${relPath}`)

@@ -22,8 +22,11 @@ import {
   Link2,
   RefreshCw,
   Search,
+  Settings,
+  SquareArrowOutUpRight,
   SquarePen,
-  Trash2
+  Trash2,
+  X
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { FsEntry } from '@shared/types/filer'
@@ -35,6 +38,9 @@ import { MenuItem, SubMenu } from './MenuItem'
 import { onTurnEnd } from '../turnEnd'
 import type { FileReveal } from '../revealMatch'
 import { FileSearchDialog, setFileSearchScope } from './FileSearchDialog'
+import { flushAllEditors } from '../editorRegistry'
+import { parseOpenWithError, type OpenWithAppEntry } from '@shared/openWith'
+import { friendlyErrorMessage } from '../../shared/friendlyError'
 
 interface FsNode extends FsEntry {
   children?: FsNode[]
@@ -115,7 +121,8 @@ export function Filer({
   onOpenFile,
   onOpenInBrowser,
   chatTargets,
-  onAddToContext
+  onAddToContext,
+  onOpenSettings
 }: {
   projectId: string
   /** `at` があれば、開いた後にその位置（コンテンツ検索の一致箇所）へ移る。 */
@@ -127,6 +134,8 @@ export function Filer({
   chatTargets?: ChatTarget[]
   /** `relPath` のファイルを `targetId` のチャットに添付する。 */
   onAddToContext: (relPath: string, targetId: string) => void
+  /** 「アプリケーションを登録…」で設定ダイアログを開く。 */
+  onOpenSettings: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [data, setDataState] = useState<FsNode[]>([])
@@ -145,6 +154,10 @@ export function Filer({
   const [renaming, setRenaming] = useState<FsNode | null>(null)
   const [clipboard, setClipboard] = useState<ClipboardEntry | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
+  /** 右クリックした対象に出す登録したアプリ。読み込み中は null。 */
+  const [openWithApps, setOpenWithApps] = useState<OpenWithAppEntry[] | null>(null)
+  /** 登録したアプリで開けなかったときの文言。 */
+  const [openWithError, setOpenWithError] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const treeRef = useRef<TreeApi<FsNode> | undefined>(undefined)
   const [containerHeight, setContainerHeight] = useState(400)
@@ -330,6 +343,23 @@ export function Filer({
     e.stopPropagation()
     setMenu({ x: e.clientX, y: e.clientY, node })
     void window.shovel.fs.readClipboardFiles().then(setOsClipboardFiles)
+    setOpenWithApps(null)
+    window.shovel.openWith.listFor(projectId, node?.relPath ?? '').then(setOpenWithApps, () => setOpenWithApps([]))
+  }
+
+  async function handleOpenWith(node: FsNode | null, appId: string): Promise<void> {
+    setMenu(null)
+    setOpenWithError(null)
+    try {
+      await flushAllEditors()
+      await window.shovel.openWith.open(projectId, node?.relPath ?? '', appId)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      const parsed = parseOpenWithError(message)
+      setOpenWithError(
+        parsed ? t(`errors.openWith.${parsed.reason}`, { detail: parsed.detail }) : friendlyErrorMessage(message, t)
+      )
+    }
   }
 
   /** 右クリックの「このフォルダ内を検索」。 */
@@ -387,6 +417,18 @@ export function Filer({
           </button>
         </div>
       </div>
+      {openWithError && (
+        <div className="flex items-start gap-1 border-b border-border bg-destructive/10 px-2 py-1 text-xs text-destructive">
+          <span className="min-w-0 flex-1 whitespace-pre-wrap break-all">{openWithError}</span>
+          <button
+            className="flex h-4 w-4 shrink-0 items-center justify-center rounded hover:bg-accent"
+            title={t('common.close')}
+            onClick={() => setOpenWithError(null)}
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
       <div
         ref={containerRef}
         className={cn('relative flex-1 overflow-hidden', dropTarget === '' && 'bg-accent/40')}
@@ -499,6 +541,33 @@ export function Filer({
               )}
             </SubMenu>
           )}
+          <SubMenu icon={<SquareArrowOutUpRight size={14} />} label={t('filer.openWith')}>
+            {openWithApps === null ? (
+              <MenuItem disabled onClick={() => {}}>
+                {t('common.loading')}
+              </MenuItem>
+            ) : openWithApps.length === 0 ? (
+              <MenuItem disabled onClick={() => {}}>
+                {t('filer.openWithNone')}
+              </MenuItem>
+            ) : (
+              openWithApps.map((app) => (
+                <MenuItem key={app.id} onClick={() => void handleOpenWith(menu.node, app.id)}>
+                  {app.name}
+                </MenuItem>
+              ))
+            )}
+            <div className="my-1 border-t border-border" />
+            <MenuItem
+              icon={<Settings size={14} />}
+              onClick={() => {
+                setMenu(null)
+                onOpenSettings()
+              }}
+            >
+              {t('filer.openWithRegister')}
+            </MenuItem>
+          </SubMenu>
           {(!menu.node || menu.node.isDir) && (
             <MenuItem icon={<FolderOpen size={14} />} onClick={() => void handleOpenInOS(menu.node)}>
               {t(openInOsLabelKey())}

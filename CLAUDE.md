@@ -62,7 +62,14 @@ clicking a content result opens the file and jumps to the match via `openFile(re
 "Open in Finder/Explorer" for folders; `.git` is always hidden, the old toggle is gone; files open
 on double-click or Enter — single click/arrow keys only select, folders still toggle on single
 click (decisions.md N-3-4); a right-click "open with default app" for files was deliberately
-rejected because `shell.openPath` can execute agent-written scripts on the host) with a
+rejected because `shell.openPath` can execute agent-written scripts on the host) plus an "open with application ▸" submenu listing apps the user
+registered in the settings dialog's "applications" category (`OpenWithAppsSection.tsx`, editing swaps the list for `OpenWithAppEditor.tsx` in place — no nested dialog; app-wide `AppSettings.openWithApps`):
+each has a path (absolute, `.app` on macOS → `open -a`, or a bare name looked up on PATH), one-argument-per-line args where
+`$target`/`${target}` becomes the absolute host path (`$$` = `$`, any other `$name` refuses to save), file and/or folder
+targets, and case-insensitive `*`/`?` file-name globs (empty = all files; folders are never filtered). Main builds the
+command from the app id (`openWithService.ts`, pure parts in `src/shared/openWith.ts`), spawns it `shell: false` + detached
+with Electron/AppImage variables stripped (`externalAppEnv.ts`); `.bat`/`.cmd` can't be registered. No confirmation dialog —
+what gets registered is the user's call (decisions.md N-3-16) with a
 read-only syntax-highlighted viewer (every file view — including binaries and too-large CSVs — has a bottom status bar whose left end is the
 project-relative path, click to copy; the autosave time sits on the right; file tabs' tooltips are the path too —
 `FileStatusBar.tsx`, decisions.md N-3-13) (images previewed in-app — zoom/fit/drag-pan via the same `ZoomableView` as Mermaid, starting at fit-to-view — with a size + width×height status
@@ -167,7 +174,7 @@ chips (Filer "add to context" → sent as `resource_link` content blocks — pat
 reads the file itself inside the sandbox (decisions.md G-1-5a); rendered on the USER transcript
 block, and restored as chips from `session/load` replay, where claude-agent-acp echoes them back
 as `[@name](file://…)` mentions; optional auto-attach-last-opened-file setting), resizable + persisted-width
-sidebar panels, and a settings dialog (changes broadcast to every open window) for language/theme/transcript
+sidebar panels, and a settings dialog (changes broadcast to every open window; a fixed-size dialog with a left category list — general / display / chat / applications / command line tool — label-left/control-right rows, `SettingsDialog.tsx`, decisions.md G-1-24) for language/theme/transcript
 font size (drives `text-transcript*` sizes in the transcript and history views)/file-view font
 size (`editorFontSize` → `text-editor*`: viewer, Markdown editor source+preview, diff view)/editor and
 preview font families (`editorFontFamily` — monospace only, grouped into "CJK = exactly 2× Latin" first vs. other monospace, CodeMirror/表示/viewer/CSV table/diff — and

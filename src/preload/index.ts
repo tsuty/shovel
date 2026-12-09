@@ -20,6 +20,12 @@ const api: RendererApi = {
       return () => ipcRenderer.removeListener(IpcChannel.SettingsChanged, listener)
     }
   },
+  openWith: {
+    checkPath: (appPath) => ipcRenderer.invoke(IpcChannel.OpenWithCheckPath, appPath),
+    pickPath: () => ipcRenderer.invoke(IpcChannel.OpenWithPickPath),
+    listFor: (projectId, relPath) => ipcRenderer.invoke(IpcChannel.OpenWithListFor, projectId, relPath),
+    open: (projectId, relPath, appId) => ipcRenderer.invoke(IpcChannel.OpenWithOpen, projectId, relPath, appId)
+  },
   cli: {
     status: () => ipcRenderer.invoke(IpcChannel.CliStatus),
     install: () => ipcRenderer.invoke(IpcChannel.CliInstall),

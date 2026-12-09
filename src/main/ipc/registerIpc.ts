@@ -98,6 +98,8 @@ import { openPageMenu, setAutoRefresh, setChatTargets } from '../windows/browser
 import { isLocalPageNetworkAllowed, openLocalPageExternally, setLocalPageNetworkAllowed } from '../windows/localPageProtocol'
 import { isLocalPageUrl, isWebUrl } from '@shared/browserUrl'
 import { sanitizeFontFamily } from '@shared/fontFamily'
+import { sanitizeOpenWithApps } from '@shared/openWith'
+import { checkAppPath, listAppsFor, openWithApp, pickAppPath } from '../domain/openWithService'
 import type { Bookmark } from '@shared/types/browser'
 import { getAcpUpdateOffer, resolveAcpUpdate, rollbackAcpVersion } from '../domain/acpVersionService'
 
@@ -107,6 +109,7 @@ export function registerIpc(): void {
   ipcMain.handle(IpcChannel.SettingsUpdate, (_event, patch: Partial<AppSettings>) => {
     if ('editorFontFamily' in patch) patch = { ...patch, editorFontFamily: sanitizeFontFamily(patch.editorFontFamily) }
     if ('previewFontFamily' in patch) patch = { ...patch, previewFontFamily: sanitizeFontFamily(patch.previewFontFamily) }
+    if ('openWithApps' in patch) patch = { ...patch, openWithApps: sanitizeOpenWithApps(patch.openWithApps) }
     const next = settingsStore.set(patch)
     if ('locale' in patch) installAppMenu()
     if ('showPlanUsage' in patch) applyPlanUsageSetting()
@@ -115,6 +118,16 @@ export function registerIpc(): void {
     }
     return next
   })
+  ipcMain.handle(IpcChannel.OpenWithCheckPath, (_event, appPath: unknown) =>
+    typeof appPath === 'string' ? checkAppPath(appPath) : 'missing'
+  )
+  ipcMain.handle(IpcChannel.OpenWithPickPath, (event) => pickAppPath(BrowserWindow.fromWebContents(event.sender)))
+  ipcMain.handle(IpcChannel.OpenWithListFor, (_event, projectId: string, relPath: string) =>
+    listAppsFor(projectId, relPath)
+  )
+  ipcMain.handle(IpcChannel.OpenWithOpen, (_event, projectId: string, relPath: string, appId: string) =>
+    openWithApp(projectId, relPath, appId)
+  )
   ipcMain.handle(IpcChannel.CliStatus, () => getCliInstallStatus())
   ipcMain.handle(IpcChannel.CliInstall, () => installCli())
   ipcMain.handle(IpcChannel.CliUninstall, () => uninstallCli())
