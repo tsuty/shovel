@@ -65,7 +65,7 @@
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "i18next": "27.2.10",
-    "lucide-react": "1.85.0",
+    "lucide-react": "1.86.0",
     "mdast-util-to-string": "4.0.0",
     "mermaid": "12.4.1",
     "papaparse": "5.7.1",
