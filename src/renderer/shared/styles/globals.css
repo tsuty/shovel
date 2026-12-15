@@ -162,6 +162,23 @@
 }
 
 /*
+  プルダウンの矢印。Chromium の既定の矢印は padding-right に関係なく枠の内側すぐに描かれるので、
+  既定の矢印を消して背景画像で描き、右端から余白を取る。
+  レイヤーの外に置き、ユーティリティの px-* より右の余白を優先させる。
+*/
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-right: 1.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 1rem;
+}
+.dark select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/*
   書体の設定。useSettings が --editor-font-family / --preview-font-family に `"名前",` を入れ、
   既定の並びの前に置く（未設定なら変数が無く、既定の並びだけになる）。
   - .editor-font: エディタ・「表示」・ビューア・差分表示（既定は等幅）。
