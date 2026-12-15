@@ -19,7 +19,7 @@ export interface ConfigOptionValue {
 
 export interface ConfigOption {
   configId: string
-  /** "mode" | "model" | "model_config" | "thought_level" | 独自文字列。 */
+  /** "mode" | "model" | "model_config" | "speed" | "thought_level" | 独自文字列。 */
   category: string
   label: string
   description?: string
