@@ -401,6 +401,8 @@
     "fontSamplePreview": "The quick brown fox あいうえお 漢字 0123",
     "showPlanUsage": "Show plan usage",
     "showPlanUsageHint": "If you use a Claude subscription (Pro / Max / Team, etc.), shows session and weekly usage at the top right. It runs /usage inside a running sandbox. Not available when using an API key.",
+    "keepAwakeDuringTurns": "Keep awake while chats are working",
+    "keepAwakeDuringTurnsHint": "While a chat turn runs (including waiting for your answer to a permission or question, and work an agent resumes after a turn), keeps the computer from idle sleep. The display can still turn off. You can also keep it awake manually for a set time from the coffee cup at the top right.",
     "cli": {
       "hint": "Type “shovel <folder>” in a terminal (the current directory if omitted) to open that folder's project. If there is no project yet, it is added from the sandbox whose workspace is the folder (no sandbox is created).",
       "loading": "Checking…",
@@ -723,5 +725,23 @@
       "unreadable": "Couldn't read the usage (not available when using an API key).",
       "failed": "Couldn't get the usage."
     }
+  },
+  "keepAwake": {
+    "title": "Keep awake",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "untilOff": "Until turned off",
+    "turnOff": "Turn off",
+    "until": "Until {{at}}",
+    "untilTomorrow": "Until {{at}} tomorrow",
+    "badgeUntilOff": "On until turned off",
+    "statusUntil": "Keeping awake until {{at}}",
+    "statusUntilTomorrow": "Keeping awake until {{at}} tomorrow",
+    "statusUntilOff": "Keeping awake until turned off",
+    "statusAuto": "Keeping awake while a chat is working",
+    "statusOff": "Not keeping awake",
+    "note": "Only prevents idle sleep. It can't prevent sleep when the lid is closed, or in clamshell mode when power or the external display is disconnected."
   }
 }

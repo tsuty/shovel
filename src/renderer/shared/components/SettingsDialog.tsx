@@ -187,6 +187,13 @@ export function SettingsDialog({
                     onChange={(e) => onUpdate({ showPlanUsage: e.target.checked })}
                   />
                 </Row>
+                <Row label={t('settings.keepAwakeDuringTurns')} hint={t('settings.keepAwakeDuringTurnsHint')}>
+                  <Checkbox
+                    className="mt-2.5"
+                    checked={settings.keepAwakeDuringTurns}
+                    onChange={(e) => onUpdate({ keepAwakeDuringTurns: e.target.checked })}
+                  />
+                </Row>
               </Rows>
             )}
             {section === 'apps' && (

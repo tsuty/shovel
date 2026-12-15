@@ -39,6 +39,8 @@ import {
   setNetworkHostIgnored
 } from '../domain/networkPolicyService'
 import { applyPlanUsageSetting, getPlanUsageState, refreshPlanUsage } from '../domain/planUsageService'
+import { applyKeepAwakeSetting, getKeepAwakeState, setManualKeepAwake } from '../domain/keepAwakeService'
+import { isKeepAwakeChoice } from '@shared/keepAwake'
 import { checkAuthStatus, openLoginTerminal, setApiKey } from '../domain/authService'
 import { getCliInstallStatus, installCli, uninstallCli } from '../domain/cliInstallService'
 import { openProjectWindow, refreshProjectWindowTitle } from '../windows/mainWindow'
@@ -113,6 +115,7 @@ export function registerIpc(): void {
     const next = settingsStore.set(patch)
     if ('locale' in patch) installAppMenu()
     if ('showPlanUsage' in patch) applyPlanUsageSetting()
+    if ('keepAwakeDuringTurns' in patch) applyKeepAwakeSetting()
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win.webContents.isDestroyed()) win.webContents.send(IpcChannel.SettingsChanged, next)
     }
@@ -133,6 +136,10 @@ export function registerIpc(): void {
   ipcMain.handle(IpcChannel.CliUninstall, () => uninstallCli())
   ipcMain.handle(IpcChannel.PlanUsageGet, () => getPlanUsageState())
   ipcMain.handle(IpcChannel.PlanUsageRefresh, () => refreshPlanUsage({ force: true }))
+  ipcMain.handle(IpcChannel.KeepAwakeGet, () => getKeepAwakeState())
+  ipcMain.handle(IpcChannel.KeepAwakeSetManual, (_event, choice: unknown) =>
+    setManualKeepAwake(isKeepAwakeChoice(choice) ? choice : null)
+  )
   ipcMain.handle(IpcChannel.SidebarGetWidths, () => sidebarStore.getWidths())
   ipcMain.handle(IpcChannel.SidebarSetWidth, (_event, panel: string, width: number) =>
     sidebarStore.setWidth(panel, width)

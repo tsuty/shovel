@@ -41,6 +41,7 @@ const defaults = {
     sendKey: 'enter',
     diffLayout: 'split',
     showPlanUsage: false,
+    keepAwakeDuringTurns: true,
     openWithApps: []
   },
   sessionTitleOverrides: {},

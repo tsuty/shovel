@@ -21,6 +21,7 @@ import {
 import { RESTORE_UNSUPPORTED_MARKER } from '@shared/restoreMarker'
 import { runConnectPreflight } from './connectPreflight'
 import { notePlanUsageActivity } from './planUsageService'
+import { clearChatBusy, setChatBusy } from './keepAwakeService'
 
 /**
  * 1タブ = 1 ACP セッションのランタイム状態をプロジェクト横断で保持し、
@@ -71,7 +72,10 @@ async function startTab(
       project,
       agent,
       {
-        onEvent: (event) => sendEnvelope(sessionId, event),
+        onEvent: (event) => {
+          if (event.type === 'afterTurn') setChatBusy(sessionId, 'after', event.active)
+          sendEnvelope(sessionId, event)
+        },
         onMetaChanged: () => {},
         onFatalError: (message) => sendEnvelope(sessionId, { type: 'toast', text: message }),
         onLocalRecordsChanged: () => notifyHistoryChanged(webContents, projectId),
@@ -227,6 +231,7 @@ export function closeTab(sessionId: string): void {
   if (!tab) return
   tabs.delete(sessionId)
   tab.opened.close()
+  clearChatBusy(sessionId)
 }
 
 /** ↻。新しい会話の書き込み先になるスナップショット id を返す。 */
@@ -273,9 +278,13 @@ function notifyHistoryChanged(webContents: WebContents, projectId: string): void
 }
 
 export async function promptSession(sessionId: string, text: string, attachmentRelPaths?: string[]): Promise<void> {
+  const tab = requireTab(sessionId)
+  setChatBusy(sessionId, 'turn', true)
   try {
-    await requireTab(sessionId).opened.prompt(text, attachmentRelPaths)
+    await tab.opened.prompt(text, attachmentRelPaths)
   } finally {
+    // 待っている間にタブが閉じられていれば、clearChatBusy が済んでいる。
+    if (tabs.get(sessionId) === tab) setChatBusy(sessionId, 'turn', false)
     notePlanUsageActivity()
   }
 }

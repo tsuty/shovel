@@ -20,6 +20,7 @@ import type { CommandExit, CommandHistory, CommandOutputChunk, CommandTtyOutput 
 import type { AppSettings } from './types/settings'
 import type { CliInstallResult, CliInstallStatus } from './types/cli'
 import type { PlanUsageState } from './planUsage'
+import type { KeepAwakeChoice, KeepAwakeState } from './keepAwake'
 import type { SbxLsEntry } from './types/sbx'
 import type { ApprovalOption, NetworkBlocks, PendingApprovals } from './types/network'
 import type { NewFileKind } from './fileKinds'
@@ -66,6 +67,9 @@ export const IpcChannel = {
   PlanUsageGet: 'planUsage:get',
   PlanUsageRefresh: 'planUsage:refresh',
   PlanUsageChanged: 'planUsage:changed',
+  KeepAwakeGet: 'keepAwake:get',
+  KeepAwakeSetManual: 'keepAwake:setManual',
+  KeepAwakeChanged: 'keepAwake:changed',
   SidebarGetWidths: 'sidebar:getWidths',
   SidebarSetWidth: 'sidebar:setWidth',
   TabsRestore: 'tabs:restore',
@@ -278,6 +282,13 @@ export interface RendererApi {
     refresh(): Promise<void>
     /** 状態の変化は開いている全ウィンドウに届く。 */
     onChanged(cb: (state: PlanUsageState) => void): () => void
+  }
+  keepAwake: {
+    get(): Promise<KeepAwakeState>
+    /** 手動 ON（すでに ON なら期限を置き換える）。`null` で手動 OFF。 */
+    setManual(choice: KeepAwakeChoice | null): Promise<void>
+    /** 状態の変化は開いている全ウィンドウに届く。 */
+    onChanged(cb: (state: KeepAwakeState) => void): () => void
   }
   sidebar: {
     /** パネル id(tabs/filer) ごとの幅(px)。 */

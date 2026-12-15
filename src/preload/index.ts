@@ -3,6 +3,7 @@ import { IpcChannel, type ProjectProgress, type RendererApi, type SessionEnvelop
 import type { CommandExit, CommandOutputChunk, CommandTtyOutput } from '@shared/types/command'
 import type { AppSettings } from '@shared/types/settings'
 import type { PlanUsageState } from '@shared/planUsage'
+import type { KeepAwakeState } from '@shared/keepAwake'
 import type { DraftInsertion } from '@shared/chatDraft'
 
 /** `contextBridge` で型付き API を renderer に公開する。 */
@@ -38,6 +39,15 @@ const api: RendererApi = {
       const listener = (_event: unknown, state: PlanUsageState): void => cb(state)
       ipcRenderer.on(IpcChannel.PlanUsageChanged, listener)
       return () => ipcRenderer.removeListener(IpcChannel.PlanUsageChanged, listener)
+    }
+  },
+  keepAwake: {
+    get: () => ipcRenderer.invoke(IpcChannel.KeepAwakeGet),
+    setManual: (choice) => ipcRenderer.invoke(IpcChannel.KeepAwakeSetManual, choice),
+    onChanged: (cb) => {
+      const listener = (_event: unknown, state: KeepAwakeState): void => cb(state)
+      ipcRenderer.on(IpcChannel.KeepAwakeChanged, listener)
+      return () => ipcRenderer.removeListener(IpcChannel.KeepAwakeChanged, listener)
     }
   },
   sidebar: {

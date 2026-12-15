@@ -27,6 +27,8 @@ export interface AppSettings {
   diffLayout: DiffLayout
   /** Header にプランの使用率（Claude のサブスクリプション）を表示するか。 */
   showPlanUsage: boolean
+  /** チャットのターン中（許可・質問への返事待ちと、ターンの後に再開した作業を含む）は OS をスリープさせないか。 */
+  keepAwakeDuringTurns: boolean
   /** ファイラーの「アプリケーションで開く ▸」に出すアプリ（登録順）。 */
   openWithApps: OpenWithApp[]
 }

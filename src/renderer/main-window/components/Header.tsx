@@ -4,6 +4,7 @@ import type { ProjectStatus, ProjectWithStatus } from '@shared/types/project'
 import { AppLogo } from '../../shared/components/AppLogo'
 import { PlanUsageIndicator } from './PlanUsageIndicator'
 import { NetworkApprovalBadge } from './NetworkApprovalBadge'
+import { KeepAwakeIndicator } from './KeepAwakeIndicator'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -97,6 +98,7 @@ export function Header({
       <div className="flex items-center gap-3">
         <NetworkApprovalBadge count={pendingApprovals} onClick={onOpenDetails} />
         {showPlanUsage && <PlanUsageIndicator />}
+        <KeepAwakeIndicator />
         {status && status !== 'local' && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className={`h-2 w-2 rounded-full ${STATUS_DOT_CLASSES[status]}`} />
