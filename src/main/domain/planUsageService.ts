@@ -20,6 +20,8 @@ const TICK_MS = 5 * 60 * 1000
 const STALE_AFTER_MS = 10 * 60 * 1000
 /** `/usage` の実行の時間切れ。 */
 const COMMAND_TIMEOUT_MS = 60 * 1000
+/** 読めなかった出力をログに出すときの最大文字数。 */
+const LOG_EXCERPT_CHARS = 500
 
 let state: PlanUsageState = { loading: false, usage: null, fetchedAt: null, error: null }
 /** 最後に取得を試みた時刻（成否を問わない）。 */
@@ -63,14 +65,15 @@ async function fetchPlanUsage(): Promise<void> {
       cwd: project.sandboxPath,
       timeoutMs: COMMAND_TIMEOUT_MS
     })
-    if (result.code !== 0) {
-      console.warn('[planUsage] command failed', result.code, result.stderr.trim())
-      setState({ ...state, loading: false, error: 'failed' })
-      return
-    }
     const usage = parsePlanUsage(result.stdout)
     if (!usage) {
-      setState({ ...state, loading: false, error: 'unreadable' })
+      if (result.code !== 0) {
+        console.warn('[planUsage] command failed', result.code, logExcerpt(result.stderr), logExcerpt(result.stdout))
+        setState({ ...state, loading: false, error: 'failed' })
+      } else {
+        console.warn('[planUsage] unreadable output', logExcerpt(result.stdout), logExcerpt(result.stderr))
+        setState({ ...state, loading: false, error: 'unreadable' })
+      }
       return
     }
     setState({ loading: false, usage, fetchedAt: Date.now(), error: null })
@@ -78,6 +81,12 @@ async function fetchPlanUsage(): Promise<void> {
     console.warn('[planUsage] failed', err)
     setState({ ...state, loading: false, error: 'failed' })
   }
+}
+
+/** ログに出すときの、出力の先頭部分（JSON 文字列にして制御文字を見えるようにする）。 */
+function logExcerpt(text: string): string {
+  const trimmed = text.trim()
+  return JSON.stringify(trimmed.length > LOG_EXCERPT_CHARS ? `${trimmed.slice(0, LOG_EXCERPT_CHARS)}…` : trimmed)
 }
 
 /**

@@ -40,23 +40,30 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 /** 年を補ったリセット日時が、この日数より過去なら翌年とみなす。 */
 const PAST_TOLERANCE_MS = 30 * 24 * 60 * 60 * 1000
 
-const SESSION_LINE = /^\s*Current session:\s*(\d+(?:\.\d+)?)%\s*used(?:\s*·\s*resets\s+(.+?))?\s*$/i
-const WEEK_LINE = /^\s*Current week\s*\(([^)]+)\):\s*(\d+(?:\.\d+)?)%\s*used(?:\s*·\s*resets\s+(.+?))?\s*$/i
-/** `Nov 22, 7pm (UTC)` / `Oct 29, 7:30pm (UTC)`。 */
-const RESETS = /^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:\(([^)]+)\))?$/i
+/** 色付けなどの ANSI エスケープシーケンス（CSI・OSC）。 */
+// eslint-disable-next-line no-control-regex
+const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?/g
+/** `Current session: N% used` の後ろは区切り文字を問わず、`resets …` だけを拾う。 */
+const SESSION_LINE = /^\s*Current session\s*:\s*(\d+(?:\.\d+)?)\s*%\s*used\b(.*)$/i
+const WEEK_LINE = /^\s*Current week\s*\(([^)]+)\)\s*:\s*(\d+(?:\.\d+)?)\s*%\s*used\b(.*)$/i
+/** `used` より後ろの `resets …`。 */
+const RESETS_PART = /\bresets\s+(.+)$/i
+/**
+ * `Nov 22, 7pm (UTC)` / `Oct 29, 7:30pm (UTC)` / `Dec 15 at 9:29am (UTC)` / 日付なしの `9:29am (UTC)`。
+ * 後ろに続く文字は無視する。
+ */
+const RESETS =
+  /^(?:([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b\s*(?:\(([^)]+)\))?/i
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 /** `/usage` の出力から使用率を読む。1行も読めなければ null。 */
 export function parsePlanUsage(text: string, now: number = Date.now()): PlanUsage | null {
   const meters: PlanUsageMeter[] = []
-  for (const line of text.split(/\r\n|\n/)) {
+  for (const line of text.replace(ANSI, '').split(/\r\n|\n|\r/)) {
     const session = SESSION_LINE.exec(line)
     if (session) {
-      meters.push({
-        kind: 'session',
-        label: null,
-        percent: Number(session[1]),
-        resetsAt: session[2] ? parseResets(session[2], now) : null
-      })
+      meters.push({ kind: 'session', label: null, percent: Number(session[1]), resetsAt: resetsOf(session[2]!, now) })
       continue
     }
     const week = WEEK_LINE.exec(line)
@@ -65,24 +72,34 @@ export function parsePlanUsage(text: string, now: number = Date.now()): PlanUsag
         kind: 'week',
         label: week[1]!.trim(),
         percent: Number(week[2]),
-        resetsAt: week[3] ? parseResets(week[3], now) : null
+        resetsAt: resetsOf(week[3]!, now)
       })
     }
   }
   return meters.length > 0 ? { meters } : null
 }
 
-/** リセット日時の文字列を epoch ms にする。年は `now` から補う。読めなければ null。 */
+/** `used` より後ろの文字列からリセット日時を読む。無いか読めなければ null。 */
+function resetsOf(rest: string, now: number): number | null {
+  const m = RESETS_PART.exec(rest)
+  return m ? parseResets(m[1]!, now) : null
+}
+
+/**
+ * リセット日時の文字列を epoch ms にする。読めなければ null。
+ * 日付があれば年を `now` から補い、日付が無ければ `now` 以降で最も近いその時刻にする。
+ */
 export function parseResets(text: string, now: number): number | null {
   const m = RESETS.exec(text.trim())
   if (!m) return null
-  const month = MONTHS.indexOf(m[1]!.toLowerCase())
-  if (month < 0) return null
-  const day = Number(m[2])
   let hour = Number(m[3]) % 12
   if (m[5]!.toLowerCase() === 'pm') hour += 12
   const minute = m[4] ? Number(m[4]) : 0
   const timeZone = m[6]?.trim() ?? 'UTC'
+  if (m[1] === undefined) return nextTimeOfDay(hour, minute, timeZone, now)
+  const month = MONTHS.indexOf(m[1].toLowerCase())
+  if (month < 0) return null
+  const day = Number(m[2])
   const year = new Date(now).getUTCFullYear()
   for (const y of [year, year + 1]) {
     const at = zonedTimeToEpoch(y, month, day, hour, minute, timeZone)
@@ -90,6 +107,33 @@ export function parseResets(text: string, now: number): number | null {
     if (at >= now - PAST_TOLERANCE_MS) return at
   }
   return null
+}
+
+/** タイムゾーン `timeZone` で、`now` 以降で最も近い `hour:minute`。知らないタイムゾーンなら null。 */
+function nextTimeOfDay(hour: number, minute: number, timeZone: string, now: number): number | null {
+  const today = zonedDateOf(now, timeZone)
+  if (!today) return null
+  for (let offset = -1; offset <= 1; offset++) {
+    const date = new Date(Date.UTC(today.year, today.month, today.day) + offset * DAY_MS)
+    const at = zonedTimeToEpoch(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), hour, minute, timeZone)
+    if (at === null) return null
+    if (at >= now) return at
+  }
+  return null
+}
+
+/** `epoch` の、タイムゾーン `timeZone` での日付（月は 0 始まり）。知らないタイムゾーンなら null。 */
+function zonedDateOf(epoch: number, timeZone: string): { year: number; month: number; day: number } | null {
+  if (/^(utc|gmt|z)$/i.test(timeZone)) {
+    const d = new Date(epoch)
+    return { year: d.getUTCFullYear(), month: d.getUTCMonth(), day: d.getUTCDate() }
+  }
+  try {
+    const shifted = new Date(epoch + offsetOf(epoch, timeZone))
+    return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth(), day: shifted.getUTCDate() }
+  } catch {
+    return null
+  }
 }
 
 /** タイムゾーン `timeZone` での壁時計の時刻を epoch ms にする。知らないタイムゾーンなら null。 */
