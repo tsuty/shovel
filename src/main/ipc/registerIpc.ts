@@ -41,6 +41,14 @@ import {
 import { applyPlanUsageSetting, getPlanUsageState, refreshPlanUsage } from '../domain/planUsageService'
 import { applyKeepAwakeSetting, getKeepAwakeState, setManualKeepAwake } from '../domain/keepAwakeService'
 import { isKeepAwakeChoice } from '@shared/keepAwake'
+import {
+  createRemotePairing,
+  getRemoteState,
+  listRemoteCandidates,
+  revokeRemoteDevice,
+  startRemote,
+  stopRemote
+} from '../remote/remoteService'
 import { checkAuthStatus, openLoginTerminal, setApiKey } from '../domain/authService'
 import { getCliInstallStatus, installCli, uninstallCli } from '../domain/cliInstallService'
 import { openProjectWindow, refreshProjectWindowTitle } from '../windows/mainWindow'
@@ -140,6 +148,15 @@ export function registerIpc(): void {
   ipcMain.handle(IpcChannel.KeepAwakeSetManual, (_event, choice: unknown) =>
     setManualKeepAwake(isKeepAwakeChoice(choice) ? choice : null)
   )
+  ipcMain.handle(IpcChannel.RemoteGet, () => getRemoteState())
+  ipcMain.handle(IpcChannel.RemoteCandidates, () => listRemoteCandidates())
+  ipcMain.handle(IpcChannel.RemoteStart, (_event, interfaceName: unknown, address: unknown) => {
+    if (typeof interfaceName !== 'string' || typeof address !== 'string') throw new Error('invalid address')
+    return startRemote(interfaceName, address)
+  })
+  ipcMain.handle(IpcChannel.RemoteStop, () => stopRemote(null))
+  ipcMain.handle(IpcChannel.RemoteCreatePairing, () => createRemotePairing())
+  ipcMain.handle(IpcChannel.RemoteRevokeDevice, () => revokeRemoteDevice())
   ipcMain.handle(IpcChannel.SidebarGetWidths, () => sidebarStore.getWidths())
   ipcMain.handle(IpcChannel.SidebarSetWidth, (_event, panel: string, width: number) =>
     sidebarStore.setWidth(panel, width)

@@ -9,6 +9,7 @@ import { ProjectDetailDialog } from '../shared/components/ProjectDetailDialog'
 import { useSettings } from '../shared/useSettings'
 import { SettingsDialog } from '../shared/components/SettingsDialog'
 import { AppLogo } from '../shared/components/AppLogo'
+import { RemoteIndicator } from '../shared/components/RemoteIndicator'
 import { cn } from '../shared/lib/utils'
 
 export function App(): React.JSX.Element {
@@ -74,6 +75,7 @@ export function App(): React.JSX.Element {
             <FolderPlus size={16} />
             {t('projectManager.newProject')}
           </Button>
+          <RemoteIndicator />
           <button
             className="text-muted-foreground hover:text-foreground"
             onClick={() => setSettingsOpen(true)}

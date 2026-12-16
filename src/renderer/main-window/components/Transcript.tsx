@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 import type { AskQuestion, ElicitationReply, ToolCallPayload } from '@shared/types/transcript'
 import type { DiffLayout } from '@shared/types/settings'
-import type { RenderBlock, RenderChoice, RenderPermission, TranscriptState } from '../transcriptState'
+import type { RenderBlock, RenderChoice, RenderPermission, TranscriptState } from '@shared/transcriptState'
 import { cn } from '../../shared/lib/utils'
 import { Markdown } from '../../shared/components/Markdown'
 import { TextDiffView } from '../../shared/components/DiffView'

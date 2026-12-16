@@ -80,6 +80,11 @@ export function setChatTargets(host: WebContents, targets: unknown): void {
   chatTargetsByHost.set(host.id, valid)
 }
 
+/** ホストのウィンドウで開いているチャットの一覧（ペインの左から、タブの並び順）。 */
+export function chatTargetsOf(host: WebContents): ChatTarget[] {
+  return chatTargetsByHost.get(host.id) ?? []
+}
+
 /**
  * ブラウザのタブ（`<webview>`）の中身の設定を強制する。renderer が何を指定しても、preload なし・Node なし・
  * sandbox・専用の保存領域にし、`http:` / `https:` 以外のページは開かない。権限の要求はすべて断り、

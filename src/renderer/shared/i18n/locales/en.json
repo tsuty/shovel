@@ -743,5 +743,50 @@
     "statusAuto": "Keeping awake while a chat is working",
     "statusOff": "Not keeping awake",
     "note": "Only prevents idle sleep. It can't prevent sleep when the lid is closed, or in clamshell mode when power or the external display is disconnected."
+  },
+  "remote": {
+    "title": "Smartphone access",
+    "statusOff": "Off",
+    "statusRunning": "Listening (no device)",
+    "statusPaired": "Paired with a device",
+    "startNote": "From a smartphone browser on the same LAN you can read the chats open on this computer, send prompts, stop turns and answer permission and question cards. The connection is not encrypted. Choose the address to listen on.",
+    "address": "Listen on",
+    "noAddress": "No network is available to listen on.",
+    "start": "Start",
+    "stop": "Stop",
+    "listening": "Listening on",
+    "scan": "Scan with the smartphone's camera, then allow it in the prompt on this computer.",
+    "scanReplace": "Pairing a new device disconnects the current one.",
+    "expiresAt": "Valid until {{at}}",
+    "expired": "This code has expired.",
+    "renew": "New code",
+    "pairAnother": "Pair another device",
+    "revoke": "Revoke",
+    "pairedAt": "Paired at {{at}}",
+    "unknownDevice": "(unknown device)",
+    "stopped": {
+      "network": "Stopped because the network changed.",
+      "sleep": "Stopped because the computer went to sleep.",
+      "idle": "Stopped because the smartphone was not used for an hour.",
+      "error": "Stopped because of an error."
+    }
+  },
+  "remoteUi": {
+    "pairing": "Allow this device in the prompt on your computer…",
+    "pairFailed": "Pairing failed. Create a new QR code in shovel and scan it again.",
+    "unpaired": "Not paired. Show the QR code in shovel on your computer and scan it.",
+    "disconnected": "Disconnected.",
+    "reload": "Reload",
+    "projects": "Projects",
+    "notOpenable": "Open its window and a chat on the computer to use it",
+    "back": "Back",
+    "noTabs": "No chats are open on the computer.",
+    "untitled": "Chat",
+    "placeholder": "Type a prompt",
+    "send": "Send",
+    "stopTurn": "Stop",
+    "busy": "This chat is in the middle of a turn.",
+    "sendFailed": "Could not send.",
+    "tabClosed": "This chat was closed on the computer."
   }
 }

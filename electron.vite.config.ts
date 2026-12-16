@@ -46,7 +46,8 @@ export default defineConfig({
         input: {
           'project-manager': resolve(__dirname, 'src/renderer/project-manager.html'),
           'main-window': resolve(__dirname, 'src/renderer/main-window.html'),
-          'print-preview': resolve(__dirname, 'src/renderer/print-preview.html')
+          'print-preview': resolve(__dirname, 'src/renderer/print-preview.html'),
+          remote: resolve(__dirname, 'src/renderer/remote.html')
         }
       }
     },

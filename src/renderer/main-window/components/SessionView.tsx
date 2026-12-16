@@ -6,7 +6,7 @@ import type { DiffLayout } from '@shared/types/settings'
 import type { AttachmentChip } from '@shared/types/transcript'
 import type { DraftInsertion } from '@shared/chatDraft'
 import { isAuthRequiredMessage } from '@shared/authMarker'
-import { initialTranscriptState, transcriptReducer } from '../transcriptState'
+import { initialTranscriptState, transcriptReducer } from '@shared/transcriptState'
 import { flushAllEditors } from '../editorRegistry'
 import { notifyTurnEnd } from '../turnEnd'
 import { registerAttachHandler, registerFocusHandler, registerInsertHandler } from '../attachmentRegistry'
@@ -52,6 +52,8 @@ export function SessionView({
   const [sending, setSending] = useState(false)
   /** ターンの外でエージェントが作業している。 */
   const [workingAfterTurn, setWorkingAfterTurn] = useState(false)
+  /** main でターンが動いている（スマートフォンから送ったターンも含む）。 */
+  const [turnRunning, setTurnRunning] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [attachments, setAttachments] = useState<AttachmentChip[]>(() => initialAttachments.map(chipFromRelPath))
 
@@ -68,6 +70,12 @@ export function SessionView({
       }
       if (event.type === 'title') {
         onTitleChangeRef.current?.(event.title)
+        return
+      }
+      if (event.type === 'turnRunning') {
+        setTurnRunning(event.running)
+        // スマートフォンから送ったターンでも、書かれたファイルを読み直させる。
+        if (!event.running) notifyTurnEnd()
         return
       }
       if (event.type === 'afterTurn') {
@@ -103,7 +111,8 @@ export function SessionView({
   const awaitingUser =
     Object.values(state.permissions).some((p) => p.status === 'pending') ||
     Object.values(state.elicitations).some((e) => e.status === 'pending')
-  const working = sending || workingAfterTurn
+  const busy = sending || turnRunning
+  const working = busy || workingAfterTurn
   // 作業中か・回答待ちかの変化を親（TabBar）へ伝える。
   useEffect(() => {
     onStatusChange?.({ sending: working, awaitingUser })
@@ -152,7 +161,7 @@ export function SessionView({
         <button
           className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
           title={t('mainWindow.refreshTab')}
-          disabled={sending || refreshing}
+          disabled={busy || refreshing}
           onClick={() => void refresh()}
         >
           <RotateCw size={13} className={refreshing ? 'animate-spin' : undefined} />
@@ -174,7 +183,7 @@ export function SessionView({
       <Composer
         sendKey={sendKey}
         meta={meta}
-        sending={sending}
+        sending={busy}
         attachments={attachments}
         insertRequest={insertRequest}
         focusRequest={focusRequest}

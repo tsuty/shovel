@@ -233,6 +233,13 @@ select:not([multiple]):not([size]) {
 .markdown .markdown-file-link {
   @apply text-primary underline;
 }
+/* 空白の無い長い URL やパスが、幅の狭い画面で枠をはみ出さないよう、どこででも折り返す。 */
+.markdown a,
+.markdown .markdown-file-link,
+.markdown .markdown-dead-link,
+.markdown :not(pre) > code {
+  overflow-wrap: anywhere;
+}
 /** 開けないリンク（file:// や絶対パスなど）。点線で元がリンクだったことを示す。 */
 .markdown .markdown-dead-link {
   text-decoration: underline dotted;

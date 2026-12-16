@@ -303,6 +303,7 @@ export function transcriptReducer(state: TranscriptState, event: TranscriptEvent
     case 'sessionMeta':
     case 'title':
     case 'afterTurn':
+    case 'turnRunning':
       return state
   }
 }

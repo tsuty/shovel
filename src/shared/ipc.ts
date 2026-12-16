@@ -21,6 +21,7 @@ import type { AppSettings } from './types/settings'
 import type { CliInstallResult, CliInstallStatus } from './types/cli'
 import type { PlanUsageState } from './planUsage'
 import type { KeepAwakeChoice, KeepAwakeState } from './keepAwake'
+import type { RemoteAddressCandidate, RemotePairing, RemoteState } from './remote'
 import type { SbxLsEntry } from './types/sbx'
 import type { ApprovalOption, NetworkBlocks, PendingApprovals } from './types/network'
 import type { NewFileKind } from './fileKinds'
@@ -70,6 +71,13 @@ export const IpcChannel = {
   KeepAwakeGet: 'keepAwake:get',
   KeepAwakeSetManual: 'keepAwake:setManual',
   KeepAwakeChanged: 'keepAwake:changed',
+  RemoteGet: 'remote:get',
+  RemoteCandidates: 'remote:candidates',
+  RemoteStart: 'remote:start',
+  RemoteStop: 'remote:stop',
+  RemoteCreatePairing: 'remote:createPairing',
+  RemoteRevokeDevice: 'remote:revokeDevice',
+  RemoteChanged: 'remote:changed',
   SidebarGetWidths: 'sidebar:getWidths',
   SidebarSetWidth: 'sidebar:setWidth',
   TabsRestore: 'tabs:restore',
@@ -289,6 +297,19 @@ export interface RendererApi {
     setManual(choice: KeepAwakeChoice | null): Promise<void>
     /** 状態の変化は開いている全ウィンドウに届く。 */
     onChanged(cb: (state: KeepAwakeState) => void): () => void
+  }
+  /** スマートフォンからの操作（アプリ全体で1つのサーバー）。 */
+  remote: {
+    get(): Promise<RemoteState>
+    /** 待ち受けに選べるアドレス。 */
+    candidates(): Promise<RemoteAddressCandidate[]>
+    start(interfaceName: string, address: string): Promise<void>
+    stop(): Promise<void>
+    /** ペアリング用の URL を作り直す。前の URL は使えなくなる。 */
+    createPairing(): Promise<RemotePairing>
+    revokeDevice(): Promise<void>
+    /** 状態の変化は開いている全ウィンドウに届く。 */
+    onChanged(cb: (state: RemoteState) => void): () => void
   }
   sidebar: {
     /** パネル id(tabs/filer) ごとの幅(px)。 */

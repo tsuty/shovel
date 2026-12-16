@@ -222,6 +222,8 @@ export type TranscriptEvent =
   | { type: 'blockReopen'; id: string }
   /** ターンの外（`session/prompt` の応答の後）でエージェントが作業を始めた・作業が途切れた。 */
   | { type: 'afterTurn'; active: boolean }
+  /** ターン（`session/prompt` の送信から応答まで）が始まった・終わった。どこから送ったかによらず届く。 */
+  | { type: 'turnRunning'; running: boolean }
   /**
    * セッションのメタ状態（モード・configOptions・使用量・利用可能コマンド）。
    * 更新を受け取るたびに、その時点の状態を丸ごと送る。

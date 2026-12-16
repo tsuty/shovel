@@ -13,6 +13,7 @@ import { installAppHealthMonitor } from './windows/rendererRecovery'
 import { applyPlanUsageSetting, notePlanUsageActivity } from './domain/planUsageService'
 import { CLI_OPEN_KEY, type CliOpenRequest, parseCliArgv, parseCliOpenData } from './domain/cliCommand'
 import { openFromCli } from './domain/cliOpenService'
+import { installRemoteLifecycle } from './remote/remoteService'
 
 // コマンドラインツール（`shovel [path]`）から起動されたときの要求。すでに起動していれば、
 // 1 つ目のプロセスへ `additionalData` で渡す（`second-instance` の argv は順序が変わりうるので使わない）。
@@ -58,6 +59,7 @@ if (!gotLock) {
     registerIpc()
     installAppMenu()
     applyPlanUsageSetting()
+    installRemoteLifecycle()
     app.on('browser-window-focus', notePlanUsageActivity)
     startupDone = true
     // コマンドラインツールから起動されたら、プロジェクトマネージャを経ずにプロジェクトを開く

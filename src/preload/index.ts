@@ -4,6 +4,7 @@ import type { CommandExit, CommandOutputChunk, CommandTtyOutput } from '@shared/
 import type { AppSettings } from '@shared/types/settings'
 import type { PlanUsageState } from '@shared/planUsage'
 import type { KeepAwakeState } from '@shared/keepAwake'
+import type { RemoteState } from '@shared/remote'
 import type { DraftInsertion } from '@shared/chatDraft'
 
 /** `contextBridge` で型付き API を renderer に公開する。 */
@@ -48,6 +49,19 @@ const api: RendererApi = {
       const listener = (_event: unknown, state: KeepAwakeState): void => cb(state)
       ipcRenderer.on(IpcChannel.KeepAwakeChanged, listener)
       return () => ipcRenderer.removeListener(IpcChannel.KeepAwakeChanged, listener)
+    }
+  },
+  remote: {
+    get: () => ipcRenderer.invoke(IpcChannel.RemoteGet),
+    candidates: () => ipcRenderer.invoke(IpcChannel.RemoteCandidates),
+    start: (interfaceName, address) => ipcRenderer.invoke(IpcChannel.RemoteStart, interfaceName, address),
+    stop: () => ipcRenderer.invoke(IpcChannel.RemoteStop),
+    createPairing: () => ipcRenderer.invoke(IpcChannel.RemoteCreatePairing),
+    revokeDevice: () => ipcRenderer.invoke(IpcChannel.RemoteRevokeDevice),
+    onChanged: (cb) => {
+      const listener = (_event: unknown, state: RemoteState): void => cb(state)
+      ipcRenderer.on(IpcChannel.RemoteChanged, listener)
+      return () => ipcRenderer.removeListener(IpcChannel.RemoteChanged, listener)
     }
   },
   sidebar: {

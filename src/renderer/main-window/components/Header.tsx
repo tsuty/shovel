@@ -5,6 +5,7 @@ import { AppLogo } from '../../shared/components/AppLogo'
 import { PlanUsageIndicator } from './PlanUsageIndicator'
 import { NetworkApprovalBadge } from './NetworkApprovalBadge'
 import { KeepAwakeIndicator } from './KeepAwakeIndicator'
+import { RemoteIndicator } from '../../shared/components/RemoteIndicator'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -98,6 +99,7 @@ export function Header({
       <div className="flex items-center gap-3">
         <NetworkApprovalBadge count={pendingApprovals} onClick={onOpenDetails} />
         {showPlanUsage && <PlanUsageIndicator />}
+        <RemoteIndicator />
         <KeepAwakeIndicator />
         {status && status !== 'local' && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

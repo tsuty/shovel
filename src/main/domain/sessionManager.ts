@@ -22,12 +22,33 @@ import { RESTORE_UNSUPPORTED_MARKER } from '@shared/restoreMarker'
 import { runConnectPreflight } from './connectPreflight'
 import { notePlanUsageActivity } from './planUsageService'
 import { clearChatBusy, setChatBusy } from './keepAwakeService'
+import { initialTranscriptState, transcriptReducer, type TranscriptState } from '@shared/transcriptState'
+import { titleFromPrompt, type RemoteTabEntry } from '@shared/remote'
 
 /**
  * 1タブ = 1 ACP セッションのランタイム状態をプロジェクト横断で保持し、
  * イベントを sessionId で webContents へルーティングする。
  */
-const tabs = new Map<string, { projectId: string; webContents: WebContents; opened: OpenedSession }>()
+const tabs = new Map<string, LiveTab>()
+
+/** タブのイベントを受け取る、スマートフォンへの配信。 */
+export interface TabListener {
+  event(event: TranscriptEvent): void
+  closed(): void
+}
+
+interface LiveTab {
+  projectId: string
+  webContents: WebContents
+  opened: OpenedSession
+  /** renderer と同じ reducer で組み立てた、いまのトランスクリプト。スマートフォンが途中から開くときに送る。 */
+  transcript: TranscriptState
+  /** エージェントが付けたタイトル。 */
+  title: string | null
+  running: boolean
+  afterTurn: boolean
+  listeners: Set<TabListener>
+}
 
 /** `openAcpSession` が返る前に出たイベントの一時置き場。開けたらまとめて送り、失敗したら捨てる。 */
 const pendingEvents = new Map<string, TranscriptEvent[]>()
@@ -88,7 +109,16 @@ async function startTab(
     pendingEvents.delete(sessionId)
     throw err
   }
-  tabs.set(sessionId, { projectId, webContents, opened })
+  tabs.set(sessionId, {
+    projectId,
+    webContents,
+    opened,
+    transcript: initialTranscriptState,
+    title: null,
+    running: false,
+    afterTurn: false,
+    listeners: new Set()
+  })
   const buffered = pendingEvents.get(sessionId) ?? []
   pendingEvents.delete(sessionId)
   for (const event of buffered) sendEnvelope(sessionId, event)
@@ -232,6 +262,8 @@ export function closeTab(sessionId: string): void {
   tabs.delete(sessionId)
   tab.opened.close()
   clearChatBusy(sessionId)
+  for (const listener of tab.listeners) listener.closed()
+  tab.listeners.clear()
 }
 
 /** ↻。新しい会話の書き込み先になるスナップショット id を返す。 */
@@ -279,12 +311,19 @@ function notifyHistoryChanged(webContents: WebContents, projectId: string): void
 
 export async function promptSession(sessionId: string, text: string, attachmentRelPaths?: string[]): Promise<void> {
   const tab = requireTab(sessionId)
+  if (tab.running) throw new Error('このチャットはターンの最中です。')
+  tab.running = true
+  sendEnvelope(sessionId, { type: 'turnRunning', running: true })
   setChatBusy(sessionId, 'turn', true)
   try {
     await tab.opened.prompt(text, attachmentRelPaths)
   } finally {
+    tab.running = false
     // 待っている間にタブが閉じられていれば、clearChatBusy が済んでいる。
-    if (tabs.get(sessionId) === tab) setChatBusy(sessionId, 'turn', false)
+    if (tabs.get(sessionId) === tab) {
+      setChatBusy(sessionId, 'turn', false)
+      sendEnvelope(sessionId, { type: 'turnRunning', running: false })
+    }
     notePlanUsageActivity()
   }
 }
@@ -338,7 +377,7 @@ export function closeAllTabsForWindow(webContents: WebContents): void {
   }
 }
 
-function requireTab(sessionId: string): { projectId: string; webContents: WebContents; opened: OpenedSession } {
+function requireTab(sessionId: string): LiveTab {
   const tab = tabs.get(sessionId)
   if (!tab) throw new Error(`session not found: ${sessionId}`)
   return tab
@@ -351,7 +390,80 @@ function sendEnvelope(sessionId: string, event: TranscriptEvent): void {
     return
   }
   const tab = tabs.get(sessionId)
-  if (!tab || tab.webContents.isDestroyed()) return
+  if (!tab) return
+  observe(tab, event)
+  for (const listener of tab.listeners) listener.event(event)
+  if (tab.webContents.isDestroyed()) return
   const envelope: SessionEnvelope = { sessionId, event }
   tab.webContents.send(IpcChannel.TranscriptEvent, envelope)
+}
+
+/** タブの状態（トランスクリプト・タイトル・作業中か）に、イベントを反映する。 */
+function observe(tab: LiveTab, event: TranscriptEvent): void {
+  if (event.type === 'title') tab.title = event.title
+  else if (event.type === 'afterTurn') tab.afterTurn = event.active
+  tab.transcript = transcriptReducer(tab.transcript, event)
+}
+
+function tabTitle(tab: LiveTab): string {
+  const renamed = sessionTitleStore.get(tab.opened.snapshotId)
+  if (renamed) return renamed
+  if (tab.title) return tab.title
+  const { order, blocks } = tab.transcript
+  for (const entry of order) {
+    const block = entry.kind === 'block' ? blocks[entry.id] : undefined
+    if (block?.role === 'USER' && block.markdown.trim()) return titleFromPrompt(block.markdown)
+  }
+  return ''
+}
+
+function toRemoteTab(sessionId: string, tab: LiveTab): RemoteTabEntry {
+  const { permissions, elicitations } = tab.transcript
+  return {
+    sessionId,
+    title: tabTitle(tab),
+    working: tab.running || tab.afterTurn,
+    awaitingUser:
+      Object.values(permissions).some((p) => p.status === 'pending') ||
+      Object.values(elicitations).some((e) => e.status === 'pending')
+  }
+}
+
+/** プロジェクトでつながっているチャットのタブ（開いた順）と、それを開いているウィンドウ。 */
+export function listLiveTabsWithHost(projectId: string): { entry: RemoteTabEntry; host: WebContents }[] {
+  const entries: { entry: RemoteTabEntry; host: WebContents }[] = []
+  for (const [sessionId, tab] of tabs) {
+    if (tab.projectId === projectId && !tab.webContents.isDestroyed()) {
+      entries.push({ entry: toRemoteTab(sessionId, tab), host: tab.webContents })
+    }
+  }
+  return entries
+}
+
+/** プロジェクトでつながっているチャットのタブ（開いた順）。 */
+export function listLiveTabs(projectId: string): RemoteTabEntry[] {
+  return listLiveTabsWithHost(projectId).map(({ entry }) => entry)
+}
+
+/** タブがあれば、そのプロジェクトの id。 */
+export function liveTabProject(sessionId: string): string | null {
+  return tabs.get(sessionId)?.projectId ?? null
+}
+
+/**
+ * タブのイベントを購読する。いまの状態を返し、以降のイベントを `listener` へ送る。タブが無ければ `null`。
+ */
+export function subscribeLiveTab(
+  sessionId: string,
+  listener: TabListener
+): { tab: RemoteTabEntry; transcript: TranscriptState; running: boolean; unsubscribe: () => void } | null {
+  const tab = tabs.get(sessionId)
+  if (!tab) return null
+  tab.listeners.add(listener)
+  return {
+    tab: toRemoteTab(sessionId, tab),
+    transcript: tab.transcript,
+    running: tab.running,
+    unsubscribe: () => tab.listeners.delete(listener)
+  }
 }

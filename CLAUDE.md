@@ -188,6 +188,20 @@ only render in the popup" — always light theme, print button disabled until ev
 builds cleanly, and the packaged app has been smoke-tested (boots, no renderer exceptions) under
 Xvfb.
 
+**Smartphone access on the same LAN** (decisions.md G-1-26, flows.md §11): an app-wide `node:http` server in main
+(`src/main/remote/`, off by default) serves `remote.html` (a separate renderer entry, `src/renderer/remote/`) to a phone
+browser. Started from a Header smartphone icon in every window (incl. the Project Manager, `RemoteIndicator.tsx`) on a
+user-chosen interface address (never `0.0.0.0`); paired by scanning a QR code (`/pair#<token>`, 5 min, one-time, `uqr`)
+and approving a native dialog; one device, `HttpOnly`/`SameSite=Strict` cookie, `Host`/`Origin` checks; plain HTTP by
+decision. The phone lists projects (openable = has a connected chat), shows that window's chat tabs (PC titles/order via
+the `browser:setChatTargets` list) with the PC's own `Transcript` component, and can send prompts, stop turns and answer
+permission/question cards — no history, new chats or Mode/Model. main keeps a per-tab `TranscriptState` (the reducer moved
+to `src/shared/transcriptState.ts`) and sends it whole on each SSE connect; a `turnRunning` transcript event makes the PC
+show phone-started turns as running, and a prompt during a running turn is refused. Stops (and drops the pairing) on a
+network change (interface address, default gateway IP/MAC via `route`/`arp`/`ip`, `networkWatch.ts`), sleep, 1 h without
+phone requests, or quit — not on screen lock, and it doesn't keep the PC awake. Verified here only against a fake `sbx`
+with an Electron window standing in for the phone (open-issues.md V-33).
+
 **Projects without a sandbox** (decisions.md G-3-6): `Project = SandboxProject | LocalProject` (`kind: 'local'`; no `kind` =
 sandbox, so old data needs no migration). Created from flows 1/2 by picking "(no sandbox)" in the agent dropdown
 (`projects:createLocal`), or from the CLI when no sandbox matches / `sbx` is unavailable. Their window (`local=1` in the

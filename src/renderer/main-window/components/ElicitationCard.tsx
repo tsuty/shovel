@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MessageCircleQuestion } from 'lucide-react'
 import type { ElicitationField, ElicitationOption, ElicitationReply, ElicitationValue } from '@shared/types/transcript'
-import type { RenderElicitation } from '../transcriptState'
+import type { RenderElicitation } from '@shared/transcriptState'
 import {
   buildElicitationContent,
   initialElicitationValues,

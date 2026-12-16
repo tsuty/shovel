@@ -1,7 +1,7 @@
 import type { SessionUpdate } from '@agentclientprotocol/sdk'
 import { SessionTranslator } from '@main/acp/translate'
 import { SnapshotAccumulator } from '@main/acp/snapshotRecord'
-import { initialTranscriptState, transcriptReducer, type TranscriptState } from '@renderer/main-window/transcriptState'
+import { initialTranscriptState, transcriptReducer, type TranscriptState } from '@shared/transcriptState'
 import { snapshotEntriesToEvents } from '@shared/snapshotEvents'
 import type { TranscriptEvent } from '@shared/types/transcript'
 
