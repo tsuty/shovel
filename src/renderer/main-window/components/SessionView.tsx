@@ -176,7 +176,6 @@ export function SessionView({
           void window.shovel.session.dispatch({ type: 'elicitation', sessionId, id: elicitationId, reply })
         }
         onOpenFile={onOpenFile}
-        onSubmitChoices={(markdown) => void send(markdown)}
         diffLayout={diffLayout}
       />
       {state.liveThought && <LiveThoughtArea markdown={state.liveThought.markdown} />}

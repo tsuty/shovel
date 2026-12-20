@@ -308,7 +308,6 @@ function ChatView({
           onPermission={(id, optionId) => void post('permission', { id, optionId })}
           onElicitation={(id, reply: ElicitationReply) => void post('elicitation', { id, reply })}
           onOpenFile={() => {}}
-          onSubmitChoices={(markdown) => void send(markdown)}
           diffLayout="unified"
         />
       </div>

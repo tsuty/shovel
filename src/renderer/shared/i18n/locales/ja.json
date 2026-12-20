@@ -528,7 +528,6 @@
     "toolCallSummary": "ツール実行 {{count}}件（{{breakdown}}）",
     "copy": "コピー",
     "viewDiff": "差分を表示",
-    "sendChoices": "送信",
     "jumpToLatest": "最新へ",
     "backToTurnStart": "↑ ターンの先頭へ戻る",
     "ask": {

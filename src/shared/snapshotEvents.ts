@@ -28,8 +28,7 @@ export function snapshotEntriesToEvents(entries: SnapshotEntry[]): TranscriptEve
       id: entry.id,
       role: entry.role,
       markdown: entry.markdown,
-      streaming: false,
-      ...(entry.choices ? { choices: entry.choices } : {})
+      streaming: false
     })
     if (entry.chips && entry.chips.length > 0) events.push({ type: 'attachments', id: entry.id, chips: entry.chips })
     if (entry.images && entry.images.length > 0) events.push({ type: 'images', id: entry.id, images: entry.images })

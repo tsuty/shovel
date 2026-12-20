@@ -92,8 +92,6 @@ export interface SnapshotEntry {
   toolCalls?: ToolCallPayload[]
   /** USER ブロックに付けた添付（コンテキスト）チップ。 */
   chips?: AttachmentChip[]
-  /** AGENT ブロックから抜き出した GFM タスクリストの選択肢。 */
-  choices?: { id: string; label: string }[]
   /**
    * AGENT エントリだけが持つ、ACP `agent_message_chunk` の `messageId`（無ければ undefined）。
    * ローカル記録と `session/load` の replay の比較に使う。

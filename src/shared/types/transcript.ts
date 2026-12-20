@@ -147,14 +147,12 @@ export type TranscriptEvent =
       role: BlockRole
       markdown: string
       streaming: boolean
-      choices?: { id: string; label: string }[]
     }
   | { type: 'stream'; id: string; text: string }
   | {
       type: 'blockMarkdown'
       id: string
       markdown: string
-      choices?: { id: string; label: string }[]
       /** AGENT ブロックのときだけ、ACP の `messageId`（あれば）を運ぶ。スナップショットの保存に使う。 */
       messageId?: string
     }
@@ -246,6 +244,5 @@ export type TranscriptAction =
   | { type: 'openAttachment'; sessionId: string; key: string }
   | { type: 'copyBlock'; sessionId: string; id: string }
   | { type: 'copyText'; text: string }
-  | { type: 'submitChoices'; sessionId: string; id: string; markdown: string }
   | { type: 'permission'; sessionId: string; id: string; optionId: string }
   | { type: 'elicitation'; sessionId: string; id: string; reply: ElicitationReply }

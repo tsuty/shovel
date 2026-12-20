@@ -51,10 +51,10 @@ export function HistoryView({
   diffLayout?: DiffLayout
 }): React.JSX.Element {
   const { t, i18n } = useTranslation()
-  // ライブのタブと同じ Transcript で描く。選択肢の「送信」は外し、通常のチェックボックスとして見せる。
+  // ライブのタブと同じ Transcript で描く。
   const state = useMemo(
     () =>
-      snapshotEntriesToEvents(snapshot.entries.map((entry) => ({ ...entry, choices: undefined }))).reduce(
+      snapshotEntriesToEvents(snapshot.entries).reduce(
         transcriptReducer,
         initialTranscriptState
       ),
@@ -127,7 +127,6 @@ export function HistoryView({
           onPermission={() => {}}
           onElicitation={() => {}}
           onOpenFile={onOpenFile}
-          onSubmitChoices={() => {}}
           diffLayout={diffLayout}
         />
       )}

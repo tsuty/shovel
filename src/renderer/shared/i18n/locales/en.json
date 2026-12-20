@@ -532,7 +532,6 @@
     "toolCallSummary_other": "{{count}} tool calls ({{breakdown}})",
     "copy": "Copy",
     "viewDiff": "View diff",
-    "sendChoices": "Send",
     "jumpToLatest": "Jump to latest",
     "backToTurnStart": "↑ Back to turn start",
     "ask": {

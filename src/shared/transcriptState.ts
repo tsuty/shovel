@@ -11,11 +11,6 @@ import type {
 } from '@shared/types/transcript'
 import type { CompactionState } from '@shared/types/session'
 
-export interface RenderChoice {
-  id: string
-  label: string
-}
-
 export interface RenderBlock {
   id: string
   role: BlockRole
@@ -24,7 +19,6 @@ export interface RenderBlock {
   /** ストリーミング中、先頭のこの長さまでは Markdown で描く（`blockReopen` の時点の長さ）。 */
   renderedLength?: number
   chips?: AttachmentChip[]
-  choices?: RenderChoice[]
   /** SYSTEM ブロックのうち、`notice` イベント由来のもの。文言は i18n の `transcript.notice.{key}`。 */
   noticeKey?: string
   /** SYSTEM ブロックのうち、エージェントの `notice` 由来のもの。`markdown` はその見出し（プレーンテキスト）。 */
@@ -115,8 +109,7 @@ export function transcriptReducer(state: TranscriptState, event: TranscriptEvent
             id: event.id,
             role: event.role,
             markdown: event.markdown,
-            streaming: event.streaming,
-            choices: event.choices
+            streaming: event.streaming
           }
         }
       }
@@ -150,7 +143,7 @@ export function transcriptReducer(state: TranscriptState, event: TranscriptEvent
         ...state,
         blocks: {
           ...state.blocks,
-          [event.id]: { ...block, markdown: event.markdown, streaming: false, renderedLength: undefined, choices: event.choices }
+          [event.id]: { ...block, markdown: event.markdown, streaming: false, renderedLength: undefined }
         }
       }
     }
@@ -161,7 +154,7 @@ export function transcriptReducer(state: TranscriptState, event: TranscriptEvent
         ...state,
         blocks: {
           ...state.blocks,
-          [event.id]: { ...block, streaming: true, renderedLength: block.markdown.length, choices: undefined }
+          [event.id]: { ...block, streaming: true, renderedLength: block.markdown.length }
         }
       }
     }

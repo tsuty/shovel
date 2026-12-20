@@ -192,7 +192,6 @@ export class SessionTranslator {
       type: 'blockMarkdown',
       id: block.id,
       markdown: block.buffer,
-      choices: extractChoices(block.id, block.buffer),
       messageId: block.messageId ?? undefined
     }
   }
@@ -422,21 +421,6 @@ function compactionEvent(entry: CompactionEntry): TranscriptEvent {
 
 /** claude-agent-acp が `resource_link` を変換したメンション（`[@foo.md](file:///…)`）。 */
 const ATTACHMENT_MENTION = /\[@[^\]]*\]\((file:\/\/[^)]*)\)/g
-
-const TASK_LIST_LINE = /^\s*[-*]\s+\[([ xX])\]\s+(.+)$/
-
-/**
- * 確定したエージェントの返信から `- [ ] 選択肢` 形式の行を `choices` として抜き出す。
- * 原文の Markdown は変更しない。
- */
-function extractChoices(blockId: string, markdown: string): { id: string; label: string }[] | undefined {
-  const choices = markdown
-    .split('\n')
-    .map((line) => line.match(TASK_LIST_LINE))
-    .filter((m): m is RegExpMatchArray => m !== null)
-    .map((m, index) => ({ id: `${blockId}:${index}`, label: m[2]!.trim() }))
-  return choices.length > 0 ? choices : undefined
-}
 
 function contentBlockToText(block: ContentBlock): string {
   switch (block.type) {

@@ -22,11 +22,10 @@ import {
 } from 'lucide-react'
 import type { AskQuestion, ElicitationReply, ToolCallPayload } from '@shared/types/transcript'
 import type { DiffLayout } from '@shared/types/settings'
-import type { RenderBlock, RenderChoice, RenderPermission, TranscriptState } from '@shared/transcriptState'
+import type { RenderBlock, RenderPermission, TranscriptState } from '@shared/transcriptState'
 import { cn } from '../../shared/lib/utils'
 import { Markdown } from '../../shared/components/Markdown'
 import { TextDiffView } from '../../shared/components/DiffView'
-import { Button } from '../../shared/components/ui/button'
 import { ElicitationCard, QuestionMarkdown } from './ElicitationCard'
 import { TranscriptImages } from './TranscriptImages'
 
@@ -62,14 +61,12 @@ export function Transcript({
   onPermission,
   onElicitation,
   onOpenFile,
-  onSubmitChoices,
   diffLayout = 'split'
 }: {
   state: TranscriptState
   onPermission: (permissionId: string, optionId: string) => void
   onElicitation: (elicitationId: string, reply: ElicitationReply) => void
   onOpenFile: (relPath: string) => void
-  onSubmitChoices: (markdown: string) => void
   /** Diff ビューを開いたときの表示（設定の既定値）。 */
   diffLayout?: DiffLayout
 }): React.JSX.Element {
@@ -137,11 +134,7 @@ export function Transcript({
               {turn.entries.map((entry) =>
                 entry.kind === 'block' ? (
                   <div key={entry.id} id={blockDomId(entry.id)}>
-                    <BlockView
-                      block={state.blocks[entry.id]!}
-                      onOpenFile={onOpenFile}
-                      onSubmitChoices={onSubmitChoices}
-                    />
+                    <BlockView block={state.blocks[entry.id]!} onOpenFile={onOpenFile} />
                   </div>
                 ) : entry.kind === 'elicitation' ? (
                   <ElicitationCard key={entry.id} elicitation={state.elicitations[entry.id]!} onReply={onElicitation} />
@@ -182,17 +175,6 @@ export function Transcript({
       {diffToolCall && <DiffModal toolCall={diffToolCall} initialLayout={diffLayout} onClose={() => setDiffToolCall(null)} />}
     </div>
   )
-}
-
-// choices として抜き出した行を prose から取り除く（main/acp/translate.ts の TASK_LIST_LINE と同じパターン）。
-const TASK_LIST_LINE = /^\s*[-*]\s+\[([ xX])\]\s+(.+)$/
-
-function stripChoiceLines(markdown: string): string {
-  return markdown
-    .split('\n')
-    .filter((line) => !TASK_LIST_LINE.test(line))
-    .join('\n')
-    .trim()
 }
 
 /** クリップボードに書き込み、ボタンのアイコンを一時的にチェックマークへ切り替えて完了を示す。 */
@@ -275,12 +257,10 @@ function CompactionView({ block }: { block: RenderBlock }): React.JSX.Element {
 
 function BlockView({
   block,
-  onOpenFile,
-  onSubmitChoices
+  onOpenFile
 }: {
   block: RenderBlock
   onOpenFile: (relPath: string) => void
-  onSubmitChoices: (markdown: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [copied, copy] = useCopyFeedback()
@@ -374,58 +354,12 @@ function BlockView({
       ) : (
         <Markdown
           className="text-transcript"
-          text={block.choices ? stripChoiceLines(block.markdown) : block.markdown}
+          text={block.markdown}
           onOpenFileLink={onOpenFile}
           collapseCodeBlocks
         />
       )}
       {block.images && block.images.length > 0 && <TranscriptImages images={block.images} className="mt-2" />}
-      {block.choices && block.choices.length > 0 && (
-        <ChoicesView choices={block.choices} onSubmit={onSubmitChoices} />
-      )}
-    </div>
-  )
-}
-
-function ChoicesView({
-  choices,
-  onSubmit
-}: {
-  choices: RenderChoice[]
-  onSubmit: (markdown: string) => void
-}): React.JSX.Element {
-  const { t } = useTranslation()
-  const [checked, setChecked] = useState<Set<string>>(new Set())
-  const [submitted, setSubmitted] = useState(false)
-
-  function toggle(id: string): void {
-    setChecked((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-
-  function submit(): void {
-    const markdown = choices.map((c) => `- [${checked.has(c.id) ? 'x' : ' '}] ${c.label}`).join('\n')
-    setSubmitted(true)
-    onSubmit(markdown)
-  }
-
-  return (
-    <div className="mt-2 flex flex-col gap-1 border-t border-border pt-2">
-      {choices.map((c) => (
-        <label key={c.id} className="flex items-center gap-2 text-transcript">
-          <input type="checkbox" disabled={submitted} checked={checked.has(c.id)} onChange={() => toggle(c.id)} />
-          {c.label}
-        </label>
-      ))}
-      <div className="mt-1 flex justify-end">
-        <Button size="sm" disabled={submitted} onClick={submit}>
-          {t('transcript.sendChoices')}
-        </Button>
-      </div>
     </div>
   )
 }

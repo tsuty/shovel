@@ -35,7 +35,7 @@ so reordering never moves their DOM (an iframe would reload); open tabs are save
 `electron-store` `openTabs` and reopened next time — session tabs as un-resumed history tabs, missing
 files/records silently dropped — then a new chat opens at the far right, decisions.md G-1-17), transcript rendering (per-message
 copy, clickable tool-call locations/diffs, clickable attachment chips, code-block copy buttons and shiki highlighting of fenced code blocks (finalized blocks only),
-GFM task lists in agent replies rendered as interactive checkboxes + Send, a slash-command
+a slash-command
 autocomplete dropdown driven by `available_commands_update`, a dedicated live-thinking strip above
 the composer that streaming `agent_thought_chunk`s render into (finalizes into the usual `Thinking`
 collapsible once the block closes), a floating "jump to latest" button + a "back to turn start"
@@ -284,7 +284,7 @@ Known, deliberate scope-narrowings worth knowing about before extending this cod
 - The "auto-attach active file" setting seeds a new tab's attachment chip with whatever file was
   last opened in the Filer at tab-creation time — it isn't a live "whatever file is focused right
   now" binding, since there's no single always-current "active file" concept across the tab model.
-- `TranscriptAction` (`openFile`/`openDiff`/`openAttachment`/`copyBlock`/`copyText`/`submitChoices`/
+- `TranscriptAction` (`openFile`/`openDiff`/`openAttachment`/`copyBlock`/`copyText`/
   `openUrl`/`ready`) is handled inside the renderer; only `permission` actually crosses the
   main⇔renderer IPC boundary. See
   architecture.md §5 for the full per-action breakdown and `sessionManager.ts`'s
@@ -312,11 +312,10 @@ Known, deliberate scope-narrowings worth knowing about before extending this cod
   the agent just did, not a revertible cumulative state. Safety model is 3 layers now, not 4
   (architecture.md §6): isolation → prevention (permission cards) → policy (ACP Mode). No recovery
   layer. `sbx exec ... git ...` no longer appears anywhere in `src/main/`.
-- GFM task lists (`- [ ] option`) in a finalized AGENT reply are extracted into `choices` by
-  `translate.ts` and rendered as an interactive checklist + Send button below the prose (the same
-  lines are stripped from the rendered prose so they don't also show up as remark-gfm's inert
-  checkboxes). Plan/user/thought blocks are deliberately left alone — only finalized AGENT replies
-  get this treatment.
+- GFM task lists (`- [ ] option`) render as remark-gfm's read-only checkboxes everywhere, agent
+  replies included. Extracting them into an interactive checklist + Send (`choices` /
+  `submitChoices`) was removed (decisions.md N-1-b): agents mostly use task lists to show a state,
+  and questions that expect an answer arrive as elicitation question cards.
 
 Read `docs/design/open-issues.md` before extending any of this — it lists which design questions
 are resolved vs. still open. Verify all of the above against `git log` / the working tree for

@@ -365,7 +365,6 @@ export function dispatchTranscriptAction(action: TranscriptAction): void {
     case 'openAttachment':
     case 'copyBlock':
     case 'copyText':
-    case 'submitChoices':
       // renderer 側で処理されるため main には届かない。
       return
   }

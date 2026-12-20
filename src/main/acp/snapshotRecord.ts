@@ -92,7 +92,7 @@ export class SnapshotAccumulator {
           this.streamingRoles.set(e.id, e.role)
         } else {
           if (e.role === 'THOUGHT') this.place(e.id)
-          this.entries.set(e.id, { id: e.id, role: e.role, markdown: e.markdown, ...(e.choices ? { choices: e.choices } : {}) })
+          this.entries.set(e.id, { id: e.id, role: e.role, markdown: e.markdown })
         }
       } else if (e.type === 'blockMarkdown') {
         const role = this.entries.get(e.id)?.role ?? this.streamingRoles.get(e.id) ?? 'AGENT'
@@ -100,7 +100,6 @@ export class SnapshotAccumulator {
         this.place(e.id)
         const entry: SnapshotEntry = { id: e.id, role, markdown: e.markdown }
         if (role === 'AGENT' && e.messageId) entry.messageId = e.messageId
-        if (e.choices && e.choices.length > 0) entry.choices = e.choices
         this.entries.set(e.id, entry)
       } else if (e.type === 'stopReason') {
         this.place(e.id)

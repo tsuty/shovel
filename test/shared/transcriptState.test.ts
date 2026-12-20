@@ -13,13 +13,12 @@ describe('transcriptReducer', () => {
     const settled = reduce([
       { type: 'block', id: 'a', role: 'AGENT', markdown: '', streaming: true },
       { type: 'stream', id: 'a', text: '```ts\nconst a = 1\n' },
-      { type: 'blockMarkdown', id: 'a', markdown: '```ts\nconst a = 1\n', choices: [{ id: 'c', label: 'x' }] },
+      { type: 'blockMarkdown', id: 'a', markdown: '```ts\nconst a = 1\n' },
       { type: 'blockReopen', id: 'a' },
       { type: 'stream', id: 'a', text: '```\n' }
     ])
     expect(settled.order).toEqual([{ kind: 'block', id: 'a' }])
     expect(settled.blocks.a).toMatchObject({ markdown: '```ts\nconst a = 1\n```\n', streaming: true, renderedLength: '```ts\nconst a = 1\n'.length })
-    expect(settled.blocks.a?.choices).toBeUndefined()
     const done = reduce([{ type: 'blockMarkdown', id: 'a', markdown: '```ts\nconst a = 1\n```\n' }], settled)
     expect(done.blocks.a).toMatchObject({ streaming: false, renderedLength: undefined })
   })
@@ -31,8 +30,8 @@ describe('transcriptReducer', () => {
       { type: 'stream', id: 'a', text: 'lo' }
     ])
     expect(state.blocks.a).toMatchObject({ markdown: 'Hello', streaming: true })
-    const done = reduce([{ type: 'blockMarkdown', id: 'a', markdown: 'Hello!', choices: [{ id: 'c', label: 'x' }] }], state)
-    expect(done.blocks.a).toMatchObject({ markdown: 'Hello!', streaming: false, choices: [{ id: 'c', label: 'x' }] })
+    const done = reduce([{ type: 'blockMarkdown', id: 'a', markdown: 'Hello!' }], state)
+    expect(done.blocks.a).toMatchObject({ markdown: 'Hello!', streaming: false })
   })
 
   it('ストリーミング中の思考は本体に並べず、確定したら折り畳みブロックとして末尾に移す', () => {

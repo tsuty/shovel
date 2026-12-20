@@ -258,7 +258,7 @@ Windows は **MSYS / Git Bash 形式**（WSL の `/mnt/c/...` ではない）。
 **renderer → main（`TranscriptAction`）**
 
 `ready` / `openFile` / `openDiff` / `openUrl` / `openAttachment` / `copyBlock` /
-`copyText` / `submitChoices` / `permission` / `elicitation`
+`copyText` / `permission` / `elicitation`
 
 **型としては全て「renderer → main」だが、実際に main まで届くのは `permission` と `elicitation` だけ。**
 Transcript は main-window レンダラ内の通常の React コンポーネント（`App.tsx` の子孫）
@@ -269,7 +269,6 @@ Transcript は main-window レンダラ内の通常の React コンポーネン�
 | `ready` | 不要（React の `useReducer` 初期化と `useEffect` 購読の順序だけで足りる。） |
 | `openFile` / `openAttachment` | `App.tsx` が既に持つファイルタブ管理へ、コールバック props で直接渡す（`SessionView` → `Transcript`） |
 | `copyBlock` / `copyText` | `navigator.clipboard.writeText()` を renderer 内で直接呼ぶ。N-1 の決定で renderer は既に生の Markdown を持っている |
-| `submitChoices` | 既存の `session.prompt` IPC をそのまま呼ぶ（新しい経路は不要） |
 | `openUrl` | `createSecureWindow.ts` の `will-navigate` / `setWindowOpenHandler` が、Transcript に限らず全リンクを外部ブラウザへ既に転送している |
 | `permission` | main の状態（`resolvePermission` の pending Promise）を操作する必要があるため、実際に IPC で届く |
 | `elicitation` | 同じく main の状態（`resolveElicitation` の pending Promise）を操作するため、実際に IPC で届く |

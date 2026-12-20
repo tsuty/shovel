@@ -58,24 +58,6 @@ describe('SessionTranslator: エージェントの返信', () => {
     ])
   })
 
-  it('タスクリストの行を choices として抜き出す', () => {
-    const t = new SessionTranslator(SANDBOX)
-    const events = run(t, [agent('どれにしますか？\n- [ ] 案A\n- [x] 案B\n')])
-    const done = events.find((e) => e.type === 'blockMarkdown')
-    expect(done).toMatchObject({
-      choices: [
-        { id: expect.stringMatching(/:0$/), label: '案A' },
-        { id: expect.stringMatching(/:1$/), label: '案B' }
-      ]
-    })
-  })
-
-  it('タスクリストが無ければ choices は付けない', () => {
-    const t = new SessionTranslator(SANDBOX)
-    const done = run(t, [agent('普通の返信')]).find((e) => e.type === 'blockMarkdown')
-    expect(done).toMatchObject({ choices: undefined })
-  })
-
   it('ツールコールを挟んだ後の返信は、ツールコールより後ろの別ブロックになる（messageId 無し）', () => {
     const t = new SessionTranslator(SANDBOX)
     const events = run(t, [

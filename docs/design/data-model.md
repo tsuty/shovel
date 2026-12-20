@@ -205,9 +205,9 @@ ACP の生イベントを UI が扱える語彙に翻訳した中間表現。
 | `reset` | `sessionId` | 全エントリを破棄（セッション切替・再接続） |
 | `theme` | `tokens`, `dark` | CSS カスタムプロパティを設定。DOM は保つ |
 | `agent` | `name`, `iconSymbol` | エージェント名とアイコン |
-| `block` | `id`, `role`, `html`, `streaming`, `choices` | ブロックを追加 |
+| `block` | `id`, `role`, `html`, `streaming` | ブロックを追加 |
 | `stream` | `id`, `text` | ストリーミング中のブロックに生テキストを追記 |
-| `blockHtml` | `id`, `html`, `choices` | ブロック本文を確定した Markdown で置換 |
+| `blockHtml` | `id`, `html` | ブロック本文を確定した Markdown で置換 |
 | `attachments` | `id`, `chips` | USER ブロックに添付チップを追加 |
 | `images` | `id`, `images[{mimeType, data}]` | AGENT ブロックの画像（置き換え）。`data` の無い画像はプレースホルダ（decisions.md A-1e） |
 | `group` | `id`, `timed`, `closed`, `elapsedMs` | ツールコールグループの開閉 |
@@ -239,7 +239,7 @@ ACP の生イベントを UI が扱える語彙に翻訳した中間表現。
 
 `ready` / `openFile{path,line}` / `openDiff{toolCallId,diffIndex}` / `openUrl{url}` /
 `openAttachment{key}` / `copyBlock{id}` / `copyText{text}` /
-`submitChoices{id,markdown}` / `permission{id,optionId}` / `elicitation{id,reply}`
+`permission{id,optionId}` / `elicitation{id,reply}`
 
 renderer は生の Markdown を持っているため、`copyBlock` / `copyText` はどちらも
 main を経由せず renderer 内で `navigator.clipboard.writeText()` を直接呼ぶ
