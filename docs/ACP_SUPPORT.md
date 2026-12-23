@@ -18,7 +18,7 @@
 |---|---|
 | プロトコルバージョン | `1`（`initialize` で送る） |
 | 照合した仕様 | ACP リリース `v1.22.0`（2026-11-23）の `schema/v1/schema.json` と `meta.json` |
-| 使っている SDK | `@agentclientprotocol/sdk` 2.13.0（既定の入口 = stable の ACP v1。`/unstable`・`/experimental/v2` は使わない） |
+| 使っている SDK | `@agentclientprotocol/sdk` 2.15.0（既定の入口 = stable の ACP v1。`/unstable`・`/experimental/v2` は使わない） |
 | shovel のバージョン | 1.13.1 |
 | unstable の機能（`schema.unstable.json`） | 方針（§7。stable になってから検討する） |
 | ACP v2（`schema-v2.0.0-alpha.*`） | 方針（decisions.md A-1b。v1 のみ） |
@@ -69,6 +69,7 @@
 | `session/resume` | 対応 | `sessionCapabilities.resume` が宣言され、`loadSession` が無いときに使う。どちらも無ければ履歴は読み取り専用。`systemPrompt` は `session/load` と同じ。 |
 | `session/list` | 対応 | `sessionCapabilities.list` が宣言されていれば。`cwd` で絞り、`nextCursor` を最後まで辿る。履歴一覧はこの結果とローカル記録の和集合（decisions.md C-1/C-2 補遺）。プロジェクトに開いている接続が1つも無ければ呼べない。 |
 | `session/delete` | 対応 | `sessionCapabilities.delete` が宣言されていれば、履歴の削除で送る。ローカル記録はどちらにしてもソフト削除する（decisions.md C-5）。 |
+| `session/set_title` | 未対応 | 履歴の名前変更は shovel の中だけに保存し、エージェントには送らない（`sessionCapabilities.title` も読まない）。 |
 | `session/close` | 対応 | `sessionCapabilities.close` が宣言されていれば。↻ では前のセッションを閉じてから `session/new` を送り、タブを閉じたとき（ウィンドウを閉じたときも）は閉じてからプロセス（`sbx exec`）を終える。応答は最大 3 秒まで待ち、失敗しても先へ進む（decisions.md A-1d）。 |
 | `session/prompt` | 対応 | 送る内容は §5。タイムアウトは設けない（仕様でもプロンプトは長く続いてよく、止めるのは `session/cancel`）。 |
 | `session/cancel` | 対応 | 停止ボタン。応答待ちの承認カードと質問カードは取り消し（`cancelled` / `cancel`）で返す。 |
@@ -162,13 +163,14 @@
 | v1.16.0 | クライアントのシステムプロンプト（`systemPrompt`） | 一部（`append` のみ。`override` は方針） |
 | v1.20.0 | 計画の操作（`plan` capability、`plan_update` / `plan_removed`） | 未対応 |
 | v1.20.0 | サブエージェントのセッション（`subagents` capability、`subagent_update`、`session_message` など） | 未対応 |
+| v1.24.0 | セッションのタイトルの設定（`session/set_title`） | 未対応 |
 
 ---
 
 ## 7. unstable の機能
 
 `schema.unstable.json` の機能は何も実装していない。v1.22.0 の時点では、`session/fork`、`session/options`、
-`session/archive` / `session/unarchive`、`session/status`、`session/set_title`、`providers/*`、`auth/status` / `auth/status_update`、
+`session/archive` / `session/unarchive`、`session/status`、`providers/*`、`auth/status` / `auth/status_update`、
 `prompt_suggestions_update`、`cursor_update`、`mcp/message`、プロキシの `proxy/initialize` / `proxy/successor` などがある。
 SDK は既定の入口（stable の v1）から import しているため、これらの型を持たない。stable の `SessionUpdate` に無いバリアントの
 `session/update` は SDK のスキーマ検証で弾かれ（`console.error` に出る）、`translate.ts` には届かない。
