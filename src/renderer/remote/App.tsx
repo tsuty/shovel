@@ -224,6 +224,9 @@ function chatReducer(state: TranscriptState, action: ChatAction): TranscriptStat
 
 const RECONNECT_MS = 2000
 
+/** スマートフォンではファイルを開かない。描画のたびに作り直さないよう、同じ関数を渡し続ける。 */
+const ignoreOpenFile = (): void => {}
+
 function ChatView({
   sessionId,
   onClosed,
@@ -307,7 +310,7 @@ function ChatView({
           state={state}
           onPermission={(id, optionId) => void post('permission', { id, optionId })}
           onElicitation={(id, reply: ElicitationReply) => void post('elicitation', { id, reply })}
-          onOpenFile={() => {}}
+          onOpenFile={ignoreOpenFile}
           diffLayout="unified"
         />
       </div>
