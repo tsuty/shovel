@@ -133,8 +133,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1
       react-arborist:
-        specifier: 5.2.0
-        version: 5.2.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 5.3.0
+        version: 5.3.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
@@ -3265,8 +3265,8 @@ packages:
     resolution: {integrity: sha512-WuyALRjWPDGtt/wzJiadO5AXY+8hZ80hVpe6MyivgraREW751X3SbhRvG3eLKOYN+8VEvqLcf3wdnt44Z4S4SA==}
     engines: {node: '>=10'}
 
-  react-arborist@5.2.0:
-    resolution: {integrity: sha512-yuFy8nI9BGiDeS3vKcpVfJLyk8OvPpPQ2UdmssCTVcE6EulXBMM2H1vnkOjySjALk8DwYOEYG/fn5f0O5MNiAg==}
+  react-arborist@5.3.0:
+    resolution: {integrity: sha512-7V0zVRfQaYQD5l7nf6fbwXwS6Qj3syvXEPj1FWDlTigETTf6ZR18Oz0CJRP0Q27UWKSXu8P6K9jz11IOV4wZOQ==}
     engines: {node: '>=22.12'}
     peerDependencies:
       '@dnd-kit/core': ^6.3.1
@@ -7295,7 +7295,7 @@ snapshots:
 
   quick-lru@5.1.1: {}
 
-  react-arborist@5.2.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  react-arborist@5.3.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@dnd-kit/core': 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dnd-kit/utilities': 3.2.2(react@19.3.1)
