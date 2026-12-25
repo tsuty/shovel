@@ -18,7 +18,7 @@
 |---|---|
 | プロトコルバージョン | `1`（`initialize` で送る） |
 | 照合した仕様 | ACP リリース `v1.26.1`（2026-12-22）の `schema/v1/schema.json` と `meta.json` |
-| 使っている SDK | `@agentclientprotocol/sdk` 2.15.0（既定の入口 = stable の ACP v1。`/unstable`・`/experimental/v2` は使わない） |
+| 使っている SDK | `@agentclientprotocol/sdk` 2.16.0（既定の入口 = stable の ACP v1。`/unstable`・`/experimental/v2` は使わない） |
 | shovel のバージョン | 1.13.2 |
 | unstable の機能（`schema.unstable.json`） | 方針（§7。stable になってから検討する） |
 | ACP v2（`schema-v2.0.0-alpha.*`） | 方針（decisions.md A-1b。v1 のみ） |
@@ -70,7 +70,7 @@
 | `session/list` | 対応 | `sessionCapabilities.list` が宣言されていれば。`cwd` で絞り、`nextCursor` を最後まで辿る。履歴一覧はこの結果とローカル記録の和集合（decisions.md C-1/C-2 補遺）。プロジェクトに開いている接続が1つも無ければ呼べない。 |
 | `session/delete` | 対応 | `sessionCapabilities.delete` が宣言されていれば、履歴の削除で送る。ローカル記録はどちらにしてもソフト削除する（decisions.md C-5）。 |
 | `session/set_title` | 対応 | `sessionCapabilities.title` が宣言されていれば、名前変更で送る。ローカル記録があれば先に shovel の中へ保存し、送れなくても失敗にしない。応答の `title` が送った名前と違えば、そちらに合わせる。プロジェクトに開いている接続が1つも無ければ送らない（decisions.md A-1j）。 |
-| `session/options` | 未対応 | 使っている SDK の stable に型が無い（2.16.0 から）。`session/new` などの初期値の `configOptions` も送らない。 |
+| `session/options` | 未対応 | 呼ばない。`session/new` などの初期値の `configOptions` も送らない。 |
 | `auth/status` | 方針 | 呼ばない。`agentCapabilities.auth.status` も読まない。接続の前にサンドボックスの中のコマンドでログイン状態を確かめている（decisions.md A-1g）。 |
 | `session/close` | 対応 | `sessionCapabilities.close` が宣言されていれば。↻ では前のセッションを閉じてから `session/new` を送り、タブを閉じたとき（ウィンドウを閉じたときも）は閉じてからプロセス（`sbx exec`）を終える。応答は最大 3 秒まで待ち、失敗しても先へ進む（decisions.md A-1d）。 |
 | `session/prompt` | 対応 | 送る内容は §5。タイムアウトは設けない（仕様でもプロンプトは長く続いてよく、止めるのは `session/cancel`）。 |
