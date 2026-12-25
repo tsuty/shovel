@@ -153,7 +153,7 @@ such as openbox under Xvfb) when testing it. A command-execution drawer (termina
 per-run "TTY" toggle that swaps the output for an `@xterm/xterm` terminal backed by a PTY created inside the sandbox by
 `src/main/sbx/ptyWrapper.ts` — needs `python3` there, decisions.md N-4「TTY モード」), a
 session-history panel backed by local snapshots with rename/delete, a per-tab refresh action
-(↻, reuses the connection and sends a fresh `session/new`), Cmd/Ctrl+0-9 tab-switching shortcuts, a Cmd/Ctrl+F find bar
+(↻, reuses the connection and sends a fresh `session/new`; the previous session's Model — never Mode or the rest — is passed as an initial `configOptions` value when the agent advertises `sessionCapabilities.options`, decisions.md A-1k), Cmd/Ctrl+0-9 tab-switching shortcuts, a Cmd/Ctrl+F find bar
 (`FindBar.tsx`: searches the visible text of the tab area via the CSS Custom Highlight API, not `webContents.findInPage()` —
 that matched the find box's own text and stole its focus, decisions.md N-1-a), a "connecting" tab shown immediately on "+" that lists
 each connect step (sign-in check → sandbox liveness → Node.js install, only when `npx` is missing — newer `sbx` images ship
@@ -271,8 +271,9 @@ Known, deliberate scope-narrowings worth knowing about before extending this cod
   live tab the state is `unknown`. Open tabs and soft-deleted sessions (`.deleted` files'
   `acpSessionId` act as tombstones) are excluded. Deletion sends `session/delete` when possible
   and soft-deletes locally either way. Agent-only rows open a content-less `HistoryView`
-  (no connection until Resume → `resumeAgentSession`), can't be renamed, and can only be deleted
-  when `session/delete` is available. Pristine-session `session/delete` is deliberately
+  (no connection until Resume → `resumeAgentSession`), and can only be renamed/deleted when `session/set_title` / `session/delete`
+  is available. Renaming saves the local override first, then sends `session/set_title` when a live tab's agent
+  supports it (failure is only logged; a normalized title in the response is adopted — `sessionRename.ts`, decisions.md A-1j). Pristine-session `session/delete` is deliberately
   not implemented (`claude-agent-acp` doesn't list unprompted sessions).
 - Transcript events emitted before a tab's `SessionView` subscribes (snapshot seed, live replay,
   early `available_commands_update`) are buffered twice: in main (`pendingEvents` in

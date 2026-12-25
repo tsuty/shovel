@@ -250,6 +250,8 @@ export interface HistoryListing {
    * エージェントが `delete` に対応している）。
    */
   canDeleteAgentSessions: boolean
+  /** いま `session/set_title` を送れるか（条件は `canDeleteAgentSessions` と同じ）。 */
+  canRenameAgentSessions: boolean
 }
 
 /** ローカルセッション検索の結果1行。 */
@@ -273,6 +275,10 @@ export interface SessionCapabilities {
   resume: boolean
   delete: boolean
   close: boolean
+  /** `session/set_title` を受け付けるか。 */
+  setTitle: boolean
+  /** `session/new` などで `configOptions` の初期値を受け付けるか。 */
+  initialConfigOptions: boolean
   /** `systemPrompt`（`append`）を受け付けるか。 */
   systemPrompt: boolean
 }

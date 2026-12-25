@@ -316,8 +316,10 @@ export function registerIpc(): void {
     (event, projectId: string, acpSessionId: string, title?: string) =>
       resumeAgentSession(projectId, acpSessionId, title, event.sender)
   )
-  ipcMain.handle(IpcChannel.SessionRename, (_event, projectId: string, sessionId: string, title: string) =>
-    renameSession(projectId, sessionId, title)
+  ipcMain.handle(
+    IpcChannel.SessionRename,
+    (_event, projectId: string, target: { snapshotId?: string; acpSessionId?: string }, title: string) =>
+      renameSession(projectId, target, title)
   )
   ipcMain.handle(
     IpcChannel.SessionDeleteHistory,

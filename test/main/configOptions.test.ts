@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeConfigOptions } from '@main/acp/configOptions'
+import { carriedConfigOptions, mergeConfigOptions } from '@main/acp/configOptions'
 import type { ConfigOption } from '@shared/types/session'
 
 function select(configId: string, currentValue: string): ConfigOption {
@@ -20,5 +20,19 @@ describe('mergeConfigOptions', () => {
   it('appends options that were not in the cache', () => {
     const merged = mergeConfigOptions([select('mode', 'default')], [select('model', 'sonnet')])
     expect(merged.map((o) => o.configId)).toEqual(['mode', 'model'])
+  })
+})
+
+describe('carriedConfigOptions', () => {
+  it('carries only the model, by category rather than by id', () => {
+    const model: ConfigOption = { ...select('llm', 'opus'), category: 'model' }
+    const speed: ConfigOption = { configId: 'fast', category: 'speed', label: 'fast', kind: 'boolean', currentValue: 'true' }
+    expect(carriedConfigOptions([select('mode', 'bypass'), model, select('thought_level', 'high'), speed])).toEqual([
+      { configId: 'llm', value: 'opus' }
+    ])
+  })
+
+  it('carries nothing when there is no model option', () => {
+    expect(carriedConfigOptions([select('mode', 'plan')])).toEqual([])
   })
 })

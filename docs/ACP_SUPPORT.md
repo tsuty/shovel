@@ -17,8 +17,8 @@
 | 項目 | 値 |
 |---|---|
 | プロトコルバージョン | `1`（`initialize` で送る） |
-| 照合した仕様 | ACP リリース `v1.22.0`（2026-11-23）の `schema/v1/schema.json` と `meta.json` |
-| 使っている SDK | `@agentclientprotocol/sdk` 2.15.0（既定の入口 = stable の ACP v1。`/unstable`・`/experimental/v2` は使わない） |
+| 照合した仕様 | ACP リリース `v1.26.1`（2026-12-22）の `schema/v1/schema.json` と `meta.json` |
+| 使っている SDK | `@agentclientprotocol/sdk` 2.16.0（既定の入口 = stable の ACP v1。`/unstable`・`/experimental/v2` は使わない） |
 | shovel のバージョン | 1.13.2 |
 | unstable の機能（`schema.unstable.json`） | 方針（§7。stable になってから検討する） |
 | ACP v2（`schema-v2.0.0-alpha.*`） | 方針（decisions.md A-1b。v1 のみ） |
@@ -64,12 +64,14 @@
 | `initialize` | 対応 | 締切ではなくアイドルタイムアウト（stdout が 180 秒無音で失敗）。初回の `npx` のダウンロードに時間がかかるため。応答の `protocolVersion` が `1` でなければ接続を失敗させる。応答の `agentInfo.version` をプロジェクトに記録し、次回の起動で同じ版を使う（decisions.md N-2-5b）。 |
 | `authenticate` | 方針 | 呼ばない。`authMethods` も読まない。サインインはサンドボックスの中で行い、接続前にログイン状態を確かめる。接続（`initialize` 〜 `session/new`）やターン（`session/prompt`）が `-32000`（auth required）で失敗したら、サインインの案内を出す。 |
 | `logout` | 方針 | 認証はサンドボックスの中で管理しており、shovel から再ログインもできないため。 |
-| `session/new` | 対応 | `cwd` はプロジェクトの `sandboxPath`。`mcpServers` は常に `[]`（方針）: shovel が渡す MCP サーバーはサンドボックスの中で動くか、ホストに届いてしまう。`additionalDirectories` は送らない（方針）: サンドボックスのマウントは `sbx` 側で決まり、shovel はプロジェクトのフォルダ以外を知らない。`systemPrompt` は、プロジェクトに追記があり `sessionCapabilities.systemPrompt` が宣言されていれば `append` モードで送る（`override` は方針で送らない。decisions.md A-1i）。送った値はスナップショットに記録する。タブの ↻ でも、接続を使い回して `session/new` を送り直す。 |
+| `session/new` | 対応 | `cwd` はプロジェクトの `sandboxPath`。`mcpServers` は常に `[]`（方針）: shovel が渡す MCP サーバーはサンドボックスの中で動くか、ホストに届いてしまう。`additionalDirectories` は送らない（方針）: サンドボックスのマウントは `sbx` 側で決まり、shovel はプロジェクトのフォルダ以外を知らない。`systemPrompt` は、プロジェクトに追記があり `sessionCapabilities.systemPrompt` が宣言されていれば `append` モードで送る（`override` は方針で送らない。decisions.md A-1i）。送った値はスナップショットに記録する。タブの ↻ でも、接続を使い回して `session/new` を送り直す。そのとき `sessionCapabilities.options` が宣言されていれば、前のセッションの Model を初期値の `configOptions` で渡す（decisions.md A-1k）。 |
 | `session/load` | 対応 | `agentCapabilities.loadSession` が宣言されていれば、履歴の再開に `session/resume` より優先して使う。ローカル記録があればそれを先に描き、replay は描かずに `messageId` の並びで比べる。食い違っていたらローカル記録をバックアップへ退避して replay の内容に置き換える（decisions.md C-1/C-2）。`mcpServers` は `[]`。`systemPrompt` はスナップショットに記録した値を送る（記録が無ければ送らない）。 |
 | `session/resume` | 対応 | `sessionCapabilities.resume` が宣言され、`loadSession` が無いときに使う。どちらも無ければ履歴は読み取り専用。`systemPrompt` は `session/load` と同じ。 |
 | `session/list` | 対応 | `sessionCapabilities.list` が宣言されていれば。`cwd` で絞り、`nextCursor` を最後まで辿る。履歴一覧はこの結果とローカル記録の和集合（decisions.md C-1/C-2 補遺）。プロジェクトに開いている接続が1つも無ければ呼べない。 |
 | `session/delete` | 対応 | `sessionCapabilities.delete` が宣言されていれば、履歴の削除で送る。ローカル記録はどちらにしてもソフト削除する（decisions.md C-5）。 |
-| `session/set_title` | 未対応 | 履歴の名前変更は shovel の中だけに保存し、エージェントには送らない（`sessionCapabilities.title` も読まない）。 |
+| `session/set_title` | 対応 | `sessionCapabilities.title` が宣言されていれば、名前変更で送る。ローカル記録があれば先に shovel の中へ保存し、送れなくても失敗にしない。応答の `title` が送った名前と違えば、そちらに合わせる。プロジェクトに開いている接続が1つも無ければ送らない（decisions.md A-1j）。 |
+| `session/options` | 方針 | 呼ばない。セッションを始める前に選択肢を見せる画面が無い（decisions.md A-1k）。 |
+| `auth/status` | 方針 | 呼ばない。`agentCapabilities.auth.status` も読まない。接続の前にサンドボックスの中のコマンドでログイン状態を確かめている（decisions.md A-1g）。 |
 | `session/close` | 対応 | `sessionCapabilities.close` が宣言されていれば。↻ では前のセッションを閉じてから `session/new` を送り、タブを閉じたとき（ウィンドウを閉じたときも）は閉じてからプロセス（`sbx exec`）を終える。応答は最大 3 秒まで待ち、失敗しても先へ進む（decisions.md A-1d）。 |
 | `session/prompt` | 対応 | 送る内容は §5。タイムアウトは設けない（仕様でもプロンプトは長く続いてよく、止めるのは `session/cancel`）。 |
 | `session/cancel` | 対応 | 停止ボタン。応答待ちの承認カードと質問カードは取り消し（`cancelled` / `cancel`）で返す。 |
@@ -85,6 +87,7 @@
 | `session/update` | 対応 | バリアントは §4。 |
 | `session/request_permission` | 対応 | トランスクリプトに承認カードを出す。ターンの停止・終了、↻、タブを閉じたとき、接続が切れたときは `cancelled` で返す。 |
 | `elicitation/create` | 対応 | フォームモード（質問カード、decisions.md A-1c）。URL モードは方針（§2 `elicitation.url`）。`string`（`format`・長さ・`pattern` つき、`enum` / `oneOf` / `anyOf` なら選択）、`number` / `integer`、`boolean`、選択肢つきの `array`（複数選択）を描ける。描けない項目を1つでも含む要求と URL モードの要求は `-32602` で断る。回答は main でもスキーマに照らして確かめてから返す。claude-agent-acp が `_meta` に入れる選択肢のプレビューも表示する。 |
+| `auth/status_update` | 方針 | 届いても無視する。理由は `auth/status` と同じ。 |
 | `elicitation/complete` | 方針 | URL モードのためのもので、URL モードは宣言していない。 |
 | `$/cancel_request` | 対応 | 応答待ちの承認カード・質問カードを取り下げ、取り消しとして返す。 |
 | `fs/*`、`terminal/*` | 方針 | `-32601`（method not found）で返す。その他の未知のリクエストも同じ。 |
@@ -132,7 +135,7 @@
 | ツールコールの content: `diff` | 対応 | 追加・削除の行数を出し、クリックで差分ビュー（左右並び／統合）を開く。 |
 | ツールコールの content: `terminal` | 方針 | `terminal` capability を宣言していないので届かない。 |
 | config option の型 `select` | 対応 | グループ化された選択肢は平らに並べる。`category` の `mode` は Mode セレクタの代わりに使う。 |
-| config option の型 `boolean` | 対応 | 入力欄の下のチェックボックス。 |
+| config option の型 `boolean` | 対応 | 入力欄の下のチェックボックス。`category` の `speed`（claude-agent-acp の Fast mode）もこの形で出る。 |
 | 停止理由（stop reason） | 対応 | `end_turn` 以外ならターンの末尾に1行で出す（`cancelled` は「中止しました」、`max_tokens` / `max_turn_requests` / `refusal` は琥珀色、未知の理由はその値）。`session/prompt` が JSON-RPC エラーで返ったときも、shovel 独自の `auth_required` / `error`（エラーの文言つき）として同じく1行出す。スナップショットにも残す（decisions.md A-1f）。 |
 
 ---
@@ -163,14 +166,17 @@
 | v1.16.0 | クライアントのシステムプロンプト（`systemPrompt`） | 一部（`append` のみ。`override` は方針） |
 | v1.20.0 | 計画の操作（`plan` capability、`plan_update` / `plan_removed`） | 未対応 |
 | v1.20.0 | サブエージェントのセッション（`subagents` capability、`subagent_update`、`session_message` など） | 未対応 |
-| v1.24.0 | セッションのタイトルの設定（`session/set_title`） | 未対応 |
+| v1.23.0 | 認証状態（`auth/status` / `auth/status_update`） | 方針 |
+| v1.23.0 | config option の `speed` カテゴリ | 対応（型に応じて `select` か `boolean` として表示） |
+| v1.24.0 | セッションのタイトルの設定（`session/set_title`） | 対応 |
+| v1.26.0 | セッションの選択肢（`session/options`、`session/new` などの初期値の `configOptions`） | 一部（↻ で Model だけを渡す。`session/options` は方針） |
 
 ---
 
 ## 7. unstable の機能
 
-`schema.unstable.json` の機能は何も実装していない。v1.22.0 の時点では、`session/fork`、`session/options`、
-`session/archive` / `session/unarchive`、`session/status`、`providers/*`、`auth/status` / `auth/status_update`、
+`schema.unstable.json` の機能は何も実装していない。v1.26.1 の時点では、`session/fork`、
+`session/archive` / `session/unarchive`、`session/status`、`providers/*`、`quota/status` / `quota/status_update`、`token_usage`、
 `prompt_suggestions_update`、`cursor_update`、`mcp/message`、プロキシの `proxy/initialize` / `proxy/successor` などがある。
 SDK は既定の入口（stable の v1）から import しているため、これらの型を持たない。stable の `SessionUpdate` に無いバリアントの
 `session/update` は SDK のスキーマ検証で弾かれ（`console.error` に出る）、`translate.ts` には届かない。

@@ -270,7 +270,7 @@ Docker の確認・認証状態の確認（・必要なら生存確認）・Node
 エージェントが `sessionCapabilities.close` を宣言していれば、次のときに `session/close` を送る（decisions.md A-1d）。
 応答は最大 3 秒まで待ち、失敗しても先へ進む。
 
-- ↻: 前のセッションを閉じてから `session/new` を送る
+- ↻: 前のセッションを閉じてから `session/new` を送る（対応していれば、前のセッションの Model を引き継ぐ。decisions.md A-1k）
 - タブを閉じたとき（ウィンドウを閉じたときも）: 閉じてから `sbx exec` のプロセスを終える
 
 `session/prompt` 以外のリクエストは 120 秒で打ち切り、エージェントにも `$/cancel_request` で取り下げを送る。
@@ -492,8 +492,9 @@ replay は「エージェントが憶えていて語れる範囲」でしかな�
 
 ### 名前変更と削除
 
-- **名前変更**: ACP の `session/set_title` にはまだ対応していないため、shovel 側に
-  タイトルの上書きを保存し、エージェントが報告するタイトルより優先する
+- **名前変更**: shovel 側にタイトルの上書きを保存し、エージェントが報告するタイトルより優先する。
+  続けて `session/set_title`（対応していれば。失敗しても続行）を送る。「エージェントのみ」の行は
+  ローカル記録が無いので、送れるときだけ変えられる（decisions.md A-1j）
 - **削除**: `session/delete`（対応していれば。失敗しても続行）を送る。
   **ローカルのスナップショットは即座に破棄しない**（Local Record First、
   decisions.md C-1/C-2）。`{sessionId}.json.{epochMillis}.deleted` へ

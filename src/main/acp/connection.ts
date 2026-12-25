@@ -18,6 +18,7 @@ import type {
   SessionModeState,
   SessionUpdate,
   SetSessionConfigOptionResponse,
+  SetSessionTitleResponse,
   SystemPrompt
 } from '@agentclientprotocol/sdk'
 import type { AgentEntry, SandboxProject } from '@shared/types/project'
@@ -49,7 +50,7 @@ import {
   UnsupportedElicitationError
 } from './elicitation'
 import { backupSnapshot, saveSnapshot } from '../persistence/snapshot'
-import { mergeConfigOptions } from './configOptions'
+import { carriedConfigOptions, mergeConfigOptions } from './configOptions'
 import { compareByMessageId, describeMessageIdComparison, SnapshotAccumulator } from './snapshotRecord'
 import { projectsStore, sessionTitleStore } from '../persistence/store'
 import { acpPackageSpec, recordAcpVersion } from '../domain/acpVersionService'
@@ -68,6 +69,8 @@ function isAuthRequiredError(err: unknown): boolean {
 const REQUEST_DEADLINE_MS = 120_000
 /** `session/close` の応答を待つ上限。過ぎたら待たずに先へ進む。 */
 const CLOSE_SESSION_WAIT_MS = 3_000
+/** `session/set_title` の締切。 */
+const SET_TITLE_DEADLINE_MS = 10_000
 /** ターンの外の作業の更新がこの間届かなければ、作業が途切れたとみなす。 */
 const AFTER_TURN_SETTLE_MS = 1_000
 /** shovel が話せる ACP のプロトコルバージョン。 */
@@ -126,6 +129,8 @@ export interface OpenedSession {
   listAgentSessions(): Promise<AgentSessionInfo[]>
   /** この接続を借りて `session/delete` を送る。 */
   deleteAgentSession(acpSessionId: string): Promise<void>
+  /** この接続を借りて `session/set_title` を送り、エージェントが保存した名前を返す。 */
+  setAgentSessionTitle(acpSessionId: string, title: string): Promise<string>
   close(): void
 }
 
@@ -223,6 +228,8 @@ export async function openAcpSession(
     resume: false,
     delete: false,
     close: false,
+    setTitle: false,
+    initialConfigOptions: false,
     systemPrompt: false
   }
   /**
@@ -372,16 +379,21 @@ export async function openAcpSession(
   /**
    * `session/new` を送る。プロジェクトにシステムプロンプトの追記があれば、エージェントが対応して
    * いるときだけ添え、送った値を `sessionSystemPrompt` に残す。`unsupported` は、追記があるのに
-   * エージェントが対応していなかったこと。
+   * エージェントが対応していなかったこと。`previousOptions` は、設定を引き継ぐ前のセッションの `configOptions`。
    */
-  async function createAgentSession(ctx: ClientContext): Promise<{ session: ActiveSession; unsupported: boolean }> {
+  async function createAgentSession(
+    ctx: ClientContext,
+    previousOptions: ConfigOption[] = []
+  ): Promise<{ session: ActiveSession; unsupported: boolean }> {
+    const initialOptions = capabilities.initialConfigOptions ? carriedConfigOptions(previousOptions) : []
     const wanted = projectsStore.findSandbox(project.id)?.systemPrompt ?? project.systemPrompt
     const sent = wanted && capabilities.systemPrompt ? wanted : undefined
     const session = await ctx
       .buildSession({
         cwd: project.sandboxPath,
         mcpServers: [],
-        ...(sent ? { systemPrompt: appendSystemPrompt(sent) } : {})
+        ...(sent ? { systemPrompt: appendSystemPrompt(sent) } : {}),
+        ...(initialOptions.length > 0 ? { configOptions: initialOptions } : {})
       })
       .start()
     sessionSystemPrompt = sent
@@ -803,7 +815,10 @@ export async function openAcpSession(
       snapshotAcc.reset()
       translator.reset()
 
-      const { session: newSession, unsupported } = await createAgentSession(ready.ctx)
+      const { session: newSession, unsupported } = await createAgentSession(
+        ready.ctx,
+        resolvedMetaState.configOptions
+      )
       const newHandle = new ActiveSessionHandle(newSession)
       currentSession = newHandle
       currentAcpSessionId = newSession.sessionId
@@ -852,6 +867,20 @@ export async function openAcpSession(
           ctx.request(acp.AGENT_METHODS.session_delete, { sessionId: acpSessionId }, { cancellationSignal }),
         REQUEST_DEADLINE_MS
       )
+    },
+    async setAgentSessionTitle(acpSessionId: string, title: string) {
+      if (!ready || !capabilities.setTitle) throw new Error('session/set_title is not available')
+      const { ctx } = ready
+      const response: SetSessionTitleResponse = await withDeadline(
+        (cancellationSignal) =>
+          ctx.request(
+            acp.AGENT_METHODS.session_set_title,
+            { sessionId: acpSessionId, title },
+            { cancellationSignal }
+          ),
+        SET_TITLE_DEADLINE_MS
+      )
+      return response.title
     },
     close() {
       restoreEpoch++
@@ -972,6 +1001,8 @@ function readCapabilities(response: unknown): SessionCapabilities {
     list: sessionCapabilities?.list != null,
     delete: sessionCapabilities?.delete != null,
     close: sessionCapabilities?.close != null,
+    setTitle: sessionCapabilities?.title != null,
+    initialConfigOptions: sessionCapabilities?.options != null,
     systemPrompt: sessionCapabilities?.systemPrompt != null
   }
 }
