@@ -24,6 +24,7 @@ import {
   listImportableSandboxes,
   listProjectsWithStatus,
   pickDirectory,
+  recreateSandbox,
   removeProject,
   renameProject,
   setProjectSystemPrompt,
@@ -222,6 +223,11 @@ export function registerIpc(): void {
     IpcChannel.ProjectsRelinkRecreatedSandbox,
     async (event, id: string) =>
       (await confirmRelinkRecreatedSandbox(id, BrowserWindow.fromWebContents(event.sender))) !== null
+  )
+  ipcMain.handle(IpcChannel.ProjectsRecreateSandbox, (event, id: string) =>
+    recreateSandbox(id, (progress) => {
+      if (!event.sender.isDestroyed()) event.sender.send(IpcChannel.ProjectsProgress, progress)
+    })
   )
   ipcMain.handle(IpcChannel.ProjectsRemove, (_event, id: string, trashHostDir: boolean) =>
     removeProject(id, trashHostDir)

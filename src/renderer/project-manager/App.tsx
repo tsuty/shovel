@@ -5,6 +5,8 @@ import type { ProjectStatus, ProjectWithStatus, SbxProblem } from '@shared/types
 import { Button } from '../shared/components/ui/button'
 import { Badge } from '../shared/components/ui/badge'
 import { CreateProjectDialog } from './CreateProjectDialog'
+import { RecreateSandboxDialog } from './RecreateSandboxDialog'
+import { RemoveProjectDialog } from './RemoveProjectDialog'
 import { ProjectDetailDialog } from '../shared/components/ProjectDetailDialog'
 import { useSettings } from '../shared/useSettings'
 import { SettingsDialog } from '../shared/components/SettingsDialog'
@@ -19,6 +21,8 @@ export function App(): React.JSX.Element {
   const [createOpen, setCreateOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(null)
+  const [recreateTarget, setRecreateTarget] = useState<ProjectWithStatus | null>(null)
+  const [removeTarget, setRemoveTarget] = useState<ProjectWithStatus | null>(null)
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const { settings, update: updateSettings } = useSettings()
@@ -34,21 +38,14 @@ export function App(): React.JSX.Element {
     refresh()
   }, [refresh])
 
-  // ターミナルでサインインして戻ってきたら確かめ直す。問題が無いときは `sbx diagnose` を走らせない。
+  // ほかのウィンドウやターミナルでの変化（サインイン、サンドボックスの削除など）を、戻ってきたときに取り込む。
   useEffect(() => {
-    if (!sbxProblem) return
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
-  }, [sbxProblem, refresh])
+  }, [refresh])
 
   async function open(id: string): Promise<void> {
     await window.shovel.projects.open(id)
-  }
-
-  async function remove(id: string): Promise<void> {
-    const trash = confirm(t('projectManager.confirmRemove'))
-    await window.shovel.projects.remove(id, trash)
-    refresh()
   }
 
   async function relink(id: string): Promise<void> {
@@ -162,6 +159,11 @@ export function App(): React.JSX.Element {
                   {t('projectManager.relinkRecreated')}
                 </Button>
               )}
+              {project.status === 'missing' && !project.recreatedSandboxName && (
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => setRecreateTarget(project)}>
+                  {t('projectManager.recreate.button')}
+                </Button>
+              )}
               <div className="hidden shrink-0 gap-1 group-hover:flex">
                 <Button
                   size="sm"
@@ -174,7 +176,7 @@ export function App(): React.JSX.Element {
                 >
                   {t('common.rename')}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => void remove(project.id)}>
+                <Button size="sm" variant="ghost" onClick={() => setRemoveTarget(project)}>
                   {t('common.delete')}
                 </Button>
                 <Button
@@ -201,6 +203,24 @@ export function App(): React.JSX.Element {
           refresh()
         }}
       />
+      {recreateTarget && (
+        <RecreateSandboxDialog
+          project={recreateTarget}
+          onClose={() => {
+            setRecreateTarget(null)
+            refresh()
+          }}
+        />
+      )}
+      {removeTarget && (
+        <RemoveProjectDialog
+          project={removeTarget}
+          onClose={() => {
+            setRemoveTarget(null)
+            refresh()
+          }}
+        />
+      )}
       {settings && (
         <SettingsDialog
           open={settingsOpen}

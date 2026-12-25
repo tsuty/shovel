@@ -85,7 +85,25 @@
     "title": "Projects",
     "newProject": "New project",
     "empty": "No projects yet.",
-    "confirmRemove": "Also move the local directory to the trash?",
+    "recreate": {
+      "button": "Recreate…",
+      "title": "Recreate sandbox",
+      "description": "Create a new sandbox for \"{{name}}\".",
+      "kept": "The folder's contents, chat history and project settings are kept.",
+      "lost": "Anything that lived inside the old sandbox (installed packages, sign-ins, the agent's own memory of conversations) won't come back.",
+      "run": "Recreate",
+      "running": "Recreating…"
+    },
+    "remove": {
+      "title": "Delete project",
+      "description": "Delete \"{{name}}\"?",
+      "sandbox": "Its sandbox and the chat history stored in this app (including backups) are deleted too. This can't be undone.",
+      "local": "This removes it from this app.",
+      "recreateHint": "To replace only the sandbox, use \"Recreate…\" instead of deleting. That keeps the history.",
+      "trash": "Also move the folder to the trash",
+      "run": "Delete",
+      "running": "Deleting…"
+    },
     "relinkRecreated": "Switch to recreated sandbox…",
     "relinkRecreatedTip": "A sandbox named {{name}} with the same workspace and agent exists under a new ID (e.g. after sbx kit add).",
     "status": {
@@ -623,7 +641,7 @@
     "sandboxUnreachable": {
       "notSignedIn": "Can't connect to the sandbox because you are not signed in to Docker. Run sbx login in a terminal to sign in, then try again.",
       "diagnoseFailed": "Can't connect to the sandbox because of a problem with Docker Sandboxes. sbx diagnose reports these failed checks. See also the diagnostics in the project details.",
-      "missing": "The sandbox was not found. It may have been removed. Import it again as an existing sandbox from the Project Manager, or recreate the project.",
+      "missing": "The sandbox was not found. It may have been removed. Use \"Recreate…\" in the Project Manager to create a new one while keeping the history and settings. Deleting the project also deletes its history.",
       "workspaceMissing": "The sandbox's workspace (the folder on this computer) was not found. Check whether the folder was moved or deleted.",
       "stopped": "The stopped sandbox couldn't be started. Try again; if it keeps failing, check the diagnostics in the project details.",
       "unknown": "Couldn't reach the sandbox. Try again; if it keeps failing, check the diagnostics in the project details.",
