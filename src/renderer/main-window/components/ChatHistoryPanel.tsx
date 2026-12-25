@@ -8,6 +8,7 @@ import {
   Cloud,
   CloudOff,
   History,
+  Import,
   Loader2,
   MessageSquareX,
   Search,
@@ -283,13 +284,21 @@ export function ChatHistoryPanel({
                             entry.title || t('history.untitled'),
                             entry.updatedAt ? new Date(entry.updatedAt).toLocaleString(i18n.language) : '',
                             entry.state === 'localOnly' ? t('history.state.localOnly') : '',
-                            entry.state === 'agentOnly' ? t('history.state.agentOnly') : ''
+                            entry.state === 'agentOnly' ? t('history.state.agentOnly') : '',
+                            entry.external ? t('history.external') : ''
                           ]
                             .filter(Boolean)
                             .join('\n')}
                         >
                           <HistoryStateIcon entry={entry} hasBackups={backups.length > 0} />
                           <span className="truncate">{entry.title || t('history.untitled')}</span>
+                          {entry.external && (
+                            <Import
+                              size={12}
+                              className="ml-auto shrink-0 text-muted-foreground"
+                              aria-label={t('history.external')}
+                            />
+                          )}
                         </button>
                       </div>
                     )}

@@ -57,6 +57,9 @@ export interface SessionMeta {
   commands: SessionCommand[]
 }
 
+/** セッションの作成元。 */
+export type SessionOrigin = 'external'
+
 /** 個別 JSON ファイルとして永続化するスナップショット。 */
 export interface SessionSnapshot {
   schemaVersion: 1
@@ -77,6 +80,8 @@ export interface SessionSnapshot {
    * undefined。`session/load` / `session/resume` で再開するときに同じ値を送る。
    */
   systemPrompt?: string
+  /** このアプリの外で作られたセッションなら `external`。このアプリで始めたものと、項目ができる前の記録は undefined。 */
+  origin?: SessionOrigin
   /** トランスクリプトの再描画に使うエントリ。 */
   entries: SnapshotEntry[]
 }
@@ -218,6 +223,8 @@ export interface HistoryEntry {
   /** ローカルの `savedAt` とエージェントの `updatedAt` の新しい方。 */
   updatedAt: number
   state: HistoryEntryState
+  /** このアプリの外で作られたセッションか。 */
+  external: boolean
 }
 
 export interface HistoryListing {

@@ -490,6 +490,7 @@
     "confirmDeleteAgentOnly": "Delete this session on the agent side? This app has no record of it, so this cannot be undone.",
     "agentOnlyNotice": "This app has no record of this session. The agent still remembers it.",
     "agentOnlyEmpty": "Press \"Resume\" to load and show the conversation from the agent.",
+    "external": "Created outside this app",
     "state": {
       "localOnly": "The agent no longer remembers this conversation (view only)",
       "agentOnly": "No record in this app (exists only on the agent side)"
