@@ -50,7 +50,7 @@ import {
   UnsupportedElicitationError
 } from './elicitation'
 import { backupSnapshot, saveSnapshot } from '../persistence/snapshot'
-import { mergeConfigOptions } from './configOptions'
+import { carriedConfigOptions, mergeConfigOptions } from './configOptions'
 import { compareByMessageId, describeMessageIdComparison, SnapshotAccumulator } from './snapshotRecord'
 import { projectsStore, sessionTitleStore } from '../persistence/store'
 import { acpPackageSpec, recordAcpVersion } from '../domain/acpVersionService'
@@ -229,6 +229,7 @@ export async function openAcpSession(
     delete: false,
     close: false,
     setTitle: false,
+    initialConfigOptions: false,
     systemPrompt: false
   }
   /**
@@ -378,16 +379,21 @@ export async function openAcpSession(
   /**
    * `session/new` を送る。プロジェクトにシステムプロンプトの追記があれば、エージェントが対応して
    * いるときだけ添え、送った値を `sessionSystemPrompt` に残す。`unsupported` は、追記があるのに
-   * エージェントが対応していなかったこと。
+   * エージェントが対応していなかったこと。`previousOptions` は、設定を引き継ぐ前のセッションの `configOptions`。
    */
-  async function createAgentSession(ctx: ClientContext): Promise<{ session: ActiveSession; unsupported: boolean }> {
+  async function createAgentSession(
+    ctx: ClientContext,
+    previousOptions: ConfigOption[] = []
+  ): Promise<{ session: ActiveSession; unsupported: boolean }> {
+    const initialOptions = capabilities.initialConfigOptions ? carriedConfigOptions(previousOptions) : []
     const wanted = projectsStore.findSandbox(project.id)?.systemPrompt ?? project.systemPrompt
     const sent = wanted && capabilities.systemPrompt ? wanted : undefined
     const session = await ctx
       .buildSession({
         cwd: project.sandboxPath,
         mcpServers: [],
-        ...(sent ? { systemPrompt: appendSystemPrompt(sent) } : {})
+        ...(sent ? { systemPrompt: appendSystemPrompt(sent) } : {}),
+        ...(initialOptions.length > 0 ? { configOptions: initialOptions } : {})
       })
       .start()
     sessionSystemPrompt = sent
@@ -809,7 +815,10 @@ export async function openAcpSession(
       snapshotAcc.reset()
       translator.reset()
 
-      const { session: newSession, unsupported } = await createAgentSession(ready.ctx)
+      const { session: newSession, unsupported } = await createAgentSession(
+        ready.ctx,
+        resolvedMetaState.configOptions
+      )
       const newHandle = new ActiveSessionHandle(newSession)
       currentSession = newHandle
       currentAcpSessionId = newSession.sessionId
@@ -993,6 +1002,7 @@ function readCapabilities(response: unknown): SessionCapabilities {
     delete: sessionCapabilities?.delete != null,
     close: sessionCapabilities?.close != null,
     setTitle: sessionCapabilities?.title != null,
+    initialConfigOptions: sessionCapabilities?.options != null,
     systemPrompt: sessionCapabilities?.systemPrompt != null
   }
 }

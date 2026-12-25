@@ -270,7 +270,7 @@ Docker の確認・認証状態の確認（・必要なら生存確認）・Node
 エージェントが `sessionCapabilities.close` を宣言していれば、次のときに `session/close` を送る（decisions.md A-1d）。
 応答は最大 3 秒まで待ち、失敗しても先へ進む。
 
-- ↻: 前のセッションを閉じてから `session/new` を送る
+- ↻: 前のセッションを閉じてから `session/new` を送る（対応していれば、前のセッションの Model を引き継ぐ。decisions.md A-1k）
 - タブを閉じたとき（ウィンドウを閉じたときも）: 閉じてから `sbx exec` のプロセスを終える
 
 `session/prompt` 以外のリクエストは 120 秒で打ち切り、エージェントにも `$/cancel_request` で取り下げを送る。

@@ -405,6 +405,34 @@ ACP v1.24.0 で stable になった `session/set_title` への対応。
 
 ---
 
+## A-1k. ↻ で Model を引き継ぐ（2026-12-25 決定）
+
+ACP v1.26.0 で stable になった session options（`session/options` と、セッションを始めるときの初期値の `configOptions`）への対応。
+
+**決定**
+
+- **↻ の `session/new` に、前のセッションの Model を初期値として渡す。** `category: "model"` の選択肢の、そのときの値を送る。
+- **Model 以外（Mode・Effort・Fast mode など）は引き継がない。** エージェントの初期値から始まる。
+- **エージェントが `sessionCapabilities.options` を宣言していなければ渡さない。** 今までどおり初期値から始まる。知らせも出さない。
+- **表示は応答の `configOptions` に従う。** 渡した値をエージェントが採らなければ、実際に使われる Model が出る。
+- **「+」で開く新しいタブには引き継がない。** 履歴の再開でも渡さない（エージェントがセッションの Model を覚えている）。
+- **`session/options` は呼ばない。**
+
+**理由**
+
+- ↻ は同じタブで新しい会話を始める操作で、選んだ Model が黙って戻ると、気づかないまま別の Model で作業することになる。
+- Mode を引き継ぐと、承認を省く Mode が、ユーザーが選び直さないまま新しい会話でも続く。Mode は安全モデルの ③
+  （architecture.md §6）なので、新しい会話ごとに選んでもらう。
+- Effort の選択肢は Model によって変わる。まず一番困る Model だけにする。
+- `session/options` は、セッションを始める前に選択肢を見せるためのもの。shovel はタブを開くとすぐに `session/new` を送るので、
+  使う場面が無い。呼ぶとエージェントがプロセスを起動することもある。
+
+**制約**
+
+- 実際の claude-agent-acp では未検証（open-issues.md V-38）。
+
+---
+
 ## C-4. プロジェクト非依存の「壁打ち」も ACP 経由で行う
 
 **決定**

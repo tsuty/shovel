@@ -277,6 +277,8 @@ export interface SessionCapabilities {
   close: boolean
   /** `session/set_title` を受け付けるか。 */
   setTitle: boolean
+  /** `session/new` などで `configOptions` の初期値を受け付けるか。 */
+  initialConfigOptions: boolean
   /** `systemPrompt`（`append`）を受け付けるか。 */
   systemPrompt: boolean
 }
