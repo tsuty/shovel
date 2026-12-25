@@ -20,6 +20,7 @@ import {
 } from '../persistence/snapshot'
 import { RESTORE_UNSUPPORTED_MARKER } from '@shared/restoreMarker'
 import { buildHistoryEntries } from './historyEntries'
+import { renameEverywhere } from './sessionRename'
 import { runConnectPreflight } from './connectPreflight'
 import { describeAdapterError, pruneOldAdapters, removeAdapters, waitForAdapterRemoval } from './acpCacheService'
 import { ADAPTER_BUSY_MARKER } from '@shared/acpCache'
@@ -211,7 +212,7 @@ function requireNotOpen(acpSessionId: string): void {
   }
 }
 
-/** `session/list` や `session/delete` を送るために借りる、プロジェクトのライブタブ。 */
+/** `session/list`・`session/delete`・`session/set_title` を送るために借りる、プロジェクトのライブタブ。 */
 function liveTabFor(projectId: string): OpenedSession | null {
   for (const tab of tabs.values()) {
     if (tab.projectId === projectId && !tab.webContents.isDestroyed()) return tab.opened
@@ -255,7 +256,11 @@ export async function listHistory(projectId: string): Promise<HistoryListing> {
     deletedAcpIds,
     titleOverride: (snapshotId) => sessionTitleStore.get(snapshotId)
   })
-  return { entries, canDeleteAgentSessions: live?.capabilities.delete ?? false }
+  return {
+    entries,
+    canDeleteAgentSessions: live?.capabilities.delete ?? false,
+    canRenameAgentSessions: live?.capabilities.setTitle ?? false
+  }
 }
 
 export function closeTab(sessionId: string): void {
@@ -273,10 +278,38 @@ export async function refreshTab(sessionId: string): Promise<string> {
   return requireTab(sessionId).opened.refresh()
 }
 
-/** セッション名の上書きをローカルに保存する。引数はスナップショット id。 */
-export async function renameSession(projectId: string, sessionId: string, title: string): Promise<void> {
-  sessionTitleStore.set(sessionId, title)
-  await renameSnapshotTitle(projectId, sessionId, title)
+/**
+ * セッションの名前を変え、実際に付いた名前を返す。ローカル記録があれば上書きとして保存し、
+ * 送れるなら `session/set_title` でエージェントにも送る。
+ */
+export async function renameSession(
+  projectId: string,
+  target: { snapshotId?: string; acpSessionId?: string },
+  title: string
+): Promise<string> {
+  const { snapshotId } = target
+  const acpSessionId = snapshotId ? await acpSessionIdOf(projectId, snapshotId) : target.acpSessionId
+  const live = liveTabFor(projectId)
+  return renameEverywhere(title, {
+    saveLocal: snapshotId
+      ? async (name) => {
+          sessionTitleStore.set(snapshotId, name)
+          await renameSnapshotTitle(projectId, snapshotId, name)
+        }
+      : undefined,
+    sendToAgent:
+      acpSessionId && live?.capabilities.setTitle
+        ? (name) => live.setAgentSessionTitle(acpSessionId, name)
+        : undefined
+  })
+}
+
+/** スナップショット id に対応する、エージェント側のセッション id。開いているタブがあればその接続のもの。 */
+async function acpSessionIdOf(projectId: string, snapshotId: string): Promise<string | undefined> {
+  for (const tab of tabs.values()) {
+    if (tab.opened.snapshotId === snapshotId) return tab.opened.acpSessionId ?? undefined
+  }
+  return (await loadSnapshot(projectId, snapshotId))?.acpSessionId
 }
 
 /**

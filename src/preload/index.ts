@@ -144,7 +144,7 @@ const api: RendererApi = {
       return () => ipcRenderer.removeListener(IpcChannel.TranscriptEvent, listener)
     },
     listHistory: (projectId) => ipcRenderer.invoke(IpcChannel.SessionListHistory, projectId),
-    rename: (projectId, sessionId, title) => ipcRenderer.invoke(IpcChannel.SessionRename, projectId, sessionId, title),
+    rename: (projectId, target, title) => ipcRenderer.invoke(IpcChannel.SessionRename, projectId, target, title),
     deleteHistory: (projectId, target) => ipcRenderer.invoke(IpcChannel.SessionDeleteHistory, projectId, target),
     deleteBackups: (projectId, snapshotId, fileNames) =>
       ipcRenderer.invoke(IpcChannel.SessionDeleteBackups, projectId, snapshotId, fileNames),

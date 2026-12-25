@@ -18,6 +18,7 @@ import type {
   SessionModeState,
   SessionUpdate,
   SetSessionConfigOptionResponse,
+  SetSessionTitleResponse,
   SystemPrompt
 } from '@agentclientprotocol/sdk'
 import type { AgentEntry, SandboxProject } from '@shared/types/project'
@@ -68,6 +69,8 @@ function isAuthRequiredError(err: unknown): boolean {
 const REQUEST_DEADLINE_MS = 120_000
 /** `session/close` の応答を待つ上限。過ぎたら待たずに先へ進む。 */
 const CLOSE_SESSION_WAIT_MS = 3_000
+/** `session/set_title` の締切。 */
+const SET_TITLE_DEADLINE_MS = 10_000
 /** ターンの外の作業の更新がこの間届かなければ、作業が途切れたとみなす。 */
 const AFTER_TURN_SETTLE_MS = 1_000
 /** shovel が話せる ACP のプロトコルバージョン。 */
@@ -126,6 +129,8 @@ export interface OpenedSession {
   listAgentSessions(): Promise<AgentSessionInfo[]>
   /** この接続を借りて `session/delete` を送る。 */
   deleteAgentSession(acpSessionId: string): Promise<void>
+  /** この接続を借りて `session/set_title` を送り、エージェントが保存した名前を返す。 */
+  setAgentSessionTitle(acpSessionId: string, title: string): Promise<string>
   close(): void
 }
 
@@ -223,6 +228,7 @@ export async function openAcpSession(
     resume: false,
     delete: false,
     close: false,
+    setTitle: false,
     systemPrompt: false
   }
   /**
@@ -853,6 +859,20 @@ export async function openAcpSession(
         REQUEST_DEADLINE_MS
       )
     },
+    async setAgentSessionTitle(acpSessionId: string, title: string) {
+      if (!ready || !capabilities.setTitle) throw new Error('session/set_title is not available')
+      const { ctx } = ready
+      const response: SetSessionTitleResponse = await withDeadline(
+        (cancellationSignal) =>
+          ctx.request(
+            acp.AGENT_METHODS.session_set_title,
+            { sessionId: acpSessionId, title },
+            { cancellationSignal }
+          ),
+        SET_TITLE_DEADLINE_MS
+      )
+      return response.title
+    },
     close() {
       restoreEpoch++
       cancelPendingRequests()
@@ -972,6 +992,7 @@ function readCapabilities(response: unknown): SessionCapabilities {
     list: sessionCapabilities?.list != null,
     delete: sessionCapabilities?.delete != null,
     close: sessionCapabilities?.close != null,
+    setTitle: sessionCapabilities?.title != null,
     systemPrompt: sessionCapabilities?.systemPrompt != null
   }
 }

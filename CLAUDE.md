@@ -271,8 +271,9 @@ Known, deliberate scope-narrowings worth knowing about before extending this cod
   live tab the state is `unknown`. Open tabs and soft-deleted sessions (`.deleted` files'
   `acpSessionId` act as tombstones) are excluded. Deletion sends `session/delete` when possible
   and soft-deletes locally either way. Agent-only rows open a content-less `HistoryView`
-  (no connection until Resume → `resumeAgentSession`), can't be renamed, and can only be deleted
-  when `session/delete` is available. Pristine-session `session/delete` is deliberately
+  (no connection until Resume → `resumeAgentSession`), and can only be renamed/deleted when `session/set_title` / `session/delete`
+  is available. Renaming saves the local override first, then sends `session/set_title` when a live tab's agent
+  supports it (failure is only logged; a normalized title in the response is adopted — `sessionRename.ts`, decisions.md A-1j). Pristine-session `session/delete` is deliberately
   not implemented (`claude-agent-acp` doesn't list unprompted sessions).
 - Transcript events emitted before a tab's `SessionView` subscribes (snapshot seed, live replay,
   early `available_commands_update`) are buffered twice: in main (`pendingEvents` in

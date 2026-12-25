@@ -416,8 +416,15 @@ export interface RendererApi {
     onEvent(cb: (envelope: SessionEnvelope) => void): () => void
     /** 履歴一覧（`session/list` とローカル記録の和集合）。 */
     listHistory(projectId: string): Promise<HistoryListing>
-    /** 引数はスナップショット id（開いているタブならその `snapshotId`）。 */
-    rename(projectId: string, snapshotId: string, title: string): Promise<void>
+    /**
+     * セッションの名前を変え、実際に付いた名前を返す。`snapshotId` はスナップショット id
+     * （開いているタブならその `snapshotId`）、`acpSessionId` はローカル記録の無いセッションの指定に使う。
+     */
+    rename(
+      projectId: string,
+      target: { snapshotId?: string; acpSessionId?: string },
+      title: string
+    ): Promise<string>
     /** ソフトデリート（`.deleted` へ退避。バックアップも一緒に）。 */
     deleteHistory(projectId: string, target: { snapshotId?: string; acpSessionId?: string }): Promise<void>
     /**

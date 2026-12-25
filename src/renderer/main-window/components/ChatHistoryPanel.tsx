@@ -88,13 +88,18 @@ export function ChatHistoryPanel({
   onRecordsDeleted: (fileNames: string[]) => void
 }): React.JSX.Element {
   const { t, i18n } = useTranslation()
-  const [history, setHistory] = useState<HistoryListing>({ entries: [], canDeleteAgentSessions: false })
+  const [history, setHistory] = useState<HistoryListing>({
+    entries: [],
+    canDeleteAgentSessions: false,
+    canRenameAgentSessions: false
+  })
   const [records, setRecords] = useState<LocalRecordSummary[]>([])
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [showDeleted, setShowDeleted] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [menu, setMenu] = useState<ContextMenuState | null>(null)
-  const [renamingId, setRenamingId] = useState<string | null>(null)
+  /** 名前を変えている行。↻ したタブと前の会話の行は id が同じになるので、種類も合わせて見分ける。 */
+  const [renaming, setRenaming] = useState<{ kind: 'tab' | 'history'; id: string; original: string } | null>(null)
   const [renameValue, setRenameValue] = useState('')
 
   const refreshHistory = (): void => {
@@ -140,14 +145,18 @@ export function ChatHistoryPanel({
   }
 
   /** 名前を変える。開いているタブならタブ名も変える。 */
-  function commitRename(snapshotId: string, tabId?: string): void {
+  async function commitRename(target: { snapshotId?: string; acpSessionId?: string }, tabId?: string): Promise<void> {
     const title = renameValue.trim()
-    setRenamingId(null)
-    if (!title) return
-    void window.shovel.session.rename(projectId, snapshotId, title).then(() => {
-      if (tabId) onRenameTab(tabId, title)
-      refreshHistory()
-    })
+    setRenaming(null)
+    if (!title || title === renaming?.original) return
+    if (tabId) onRenameTab(tabId, title)
+    try {
+      const applied = await window.shovel.session.rename(projectId, target, title)
+      if (tabId && applied !== title) onRenameTab(tabId, applied)
+    } catch {
+      alert(t('history.renameFailed'))
+    }
+    refreshHistory()
   }
 
   async function deleteHistory(entry: HistoryEntry): Promise<void> {
@@ -184,12 +193,12 @@ export function ChatHistoryPanel({
         {/* 会話（セッション・履歴）だけを並べる。 */}
         {tabs.filter((tab) => tab.kind !== 'file' && tab.kind !== 'browser').map((tab) => (
           <li key={tab.sessionId}>
-            {renamingId === tab.sessionId ? (
+            {renaming?.kind === 'tab' && renaming.id === tab.sessionId ? (
               <RenameInput
                 value={renameValue}
                 onChange={setRenameValue}
-                onCommit={() => commitRename(tab.snapshotId ?? tab.sessionId, tab.sessionId)}
-                onCancel={() => setRenamingId(null)}
+                onCommit={() => void commitRename({ snapshotId: tab.snapshotId ?? tab.sessionId }, tab.sessionId)}
+                onCancel={() => setRenaming(null)}
               />
             ) : (
               <button
@@ -238,12 +247,14 @@ export function ChatHistoryPanel({
                 const isExpanded = expanded.has(entry.key)
                 return (
                   <li key={entry.key}>
-                    {renamingId === entry.key && entry.snapshotId ? (
+                    {renaming?.kind === 'history' && renaming.id === entry.key ? (
                       <RenameInput
                         value={renameValue}
                         onChange={setRenameValue}
-                        onCommit={() => commitRename(entry.snapshotId!)}
-                        onCancel={() => setRenamingId(null)}
+                        onCommit={() =>
+                          void commitRename({ snapshotId: entry.snapshotId, acpSessionId: entry.acpSessionId })
+                        }
+                        onCancel={() => setRenaming(null)}
                       />
                     ) : (
                       <div className="flex items-center">
@@ -400,10 +411,14 @@ export function ChatHistoryPanel({
         >
           <MenuItem
             icon={<SquarePen size={14} />}
-            // 「エージェントのみ」の行は名前を変えられない。
-            disabled={menu.kind === 'history' && !menu.entry?.snapshotId}
+            // 「エージェントのみ」の行は session/set_title を送れるときだけ名前を変えられる。
+            disabled={menu.kind === 'history' && !menu.entry?.snapshotId && !history.canRenameAgentSessions}
             onClick={() => {
-              setRenamingId(menu.sessionId)
+              setRenaming({
+                kind: menu.kind === 'tab' ? 'tab' : 'history',
+                id: menu.sessionId,
+                original: menu.currentTitle
+              })
               setRenameValue(menu.currentTitle)
               setMenu(null)
             }}

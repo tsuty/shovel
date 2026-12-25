@@ -510,6 +510,7 @@
     "showDeleted": "Show deleted",
     "deletedSection": "Deleted",
     "confirmDeleteAgentOnly": "Delete this session on the agent side? This app has no record of it, so this cannot be undone.",
+    "renameFailed": "Could not rename this session.",
     "agentOnlyNotice": "This app has no record of this session. The agent still remembers it.",
     "agentOnlyEmpty": "Press \"Resume\" to load and show the conversation from the agent.",
     "external": "Created outside this app",
