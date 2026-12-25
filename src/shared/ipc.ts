@@ -54,6 +54,7 @@ export const IpcChannel = {
   ProjectsRespondApproval: 'projects:respondApproval',
   ProjectsSetSystemPrompt: 'projects:setSystemPrompt',
   ProjectsRelinkRecreatedSandbox: 'projects:relinkRecreatedSandbox',
+  ProjectsRecreateSandbox: 'projects:recreateSandbox',
   AppOpenProjectManager: 'app:openProjectManager',
   SettingsGet: 'settings:get',
   SettingsUpdate: 'settings:update',
@@ -365,6 +366,8 @@ export interface RendererApi {
     setSystemPrompt(id: string, text: string): Promise<void>
     /** 作り直されたサンドボックスへ付け替えるか尋ね、付け替えたら true。 */
     relinkRecreatedSandbox(id: string): Promise<boolean>
+    /** 無くなったサンドボックスを、プロジェクトの設定と履歴を残したまま作り直す。進捗は `onProgress` に届く。 */
+    recreateSandbox(id: string): Promise<void>
     onProgress(cb: (p: ProjectProgress) => void): () => void
   }
   agents: {

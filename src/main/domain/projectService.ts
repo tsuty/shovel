@@ -18,6 +18,7 @@ import {
 import type { SbxLsEntry } from '@shared/types/sbx'
 import { isSbxNotFoundMessage } from '@shared/sbxErrors'
 import { alreadyRegisteredMessage } from '@shared/projectErrors'
+import { classifySbxFailure, sandboxUnreachableMessage } from '@shared/sandboxUnreachable'
 import { normalizeSystemPrompt } from '@shared/systemPrompt'
 import type {
   CreateExistingDirRequest,
@@ -33,7 +34,7 @@ import { type SbxDiagnoseCheck, sbxCreate, sbxDiagnose, sbxDiagnoseChecks, sbxLs
 import { hostPathsEqual } from './pathTranslate'
 import { removeAllRecordsForProject, snapshotDir } from '../persistence/snapshot'
 import { openTabsStore, pickDirectoryStore, projectsStore } from '../persistence/store'
-import { logsDir } from '../log'
+import { logAppEvent, logsDir } from '../log'
 import { applyLoginShellPath } from '../shellPath'
 import { findRecreatedSandboxFor } from './recreatedSandboxService'
 
@@ -229,6 +230,32 @@ async function createSandboxAndPersist(args: {
   sandboxName: string
   onProgress: (p: ProjectProgress) => void
 }): Promise<Project> {
+  const sandboxId = await createSandbox(args)
+
+  args.onProgress({ step: 'measure', message: 'ワークスペースのパスを確認しています…' })
+  const sandboxPath = await sbxMeasureSandboxPath(args.sandboxName)
+
+  const project: SandboxProject = {
+    id: randomUUID(),
+    displayName: args.displayName,
+    hostPath: args.hostPath,
+    sandboxPath,
+    sandboxName: args.sandboxName,
+    sandboxId,
+    agentId: args.agentId,
+    createdAt: Date.now()
+  }
+  projectsStore.upsert(project)
+  return project
+}
+
+/** サンドボックスを作り、sbx が採番した ID を返す。 */
+async function createSandbox(args: {
+  hostPath: string
+  agentId: string
+  sandboxName: string
+  onProgress: (p: ProjectProgress) => void
+}): Promise<string> {
   const agent = getAgentEntry(args.agentId)
   if (!agent) throw new Error(`unknown agent: ${args.agentId}`)
 
@@ -246,22 +273,65 @@ async function createSandboxAndPersist(args: {
   const sandboxes = await sbxLs()
   const created = sandboxes.find((s) => s.name === args.sandboxName)
   if (!created) throw new Error('sbx create succeeded but the sandbox could not be found afterwards')
+  return created.id
+}
 
-  args.onProgress({ step: 'measure', message: 'ワークスペースのパスを確認しています…' })
-  const sandboxPath = await sbxMeasureSandboxPath(args.sandboxName)
+/** 再作成中のプロジェクト。同じプロジェクトのサンドボックスを二重に作らない。 */
+const recreating = new Map<string, Promise<void>>()
 
-  const project: SandboxProject = {
-    id: randomUUID(),
-    displayName: args.displayName,
-    hostPath: args.hostPath,
-    sandboxPath,
-    sandboxName: args.sandboxName,
-    sandboxId: created.id,
-    agentId: args.agentId,
-    createdAt: Date.now()
+/**
+ * 無くなったサンドボックスを作り直し、同じプロジェクトに結び付ける。プロジェクトの id・設定・ローカル記録は変えない。
+ * 登録したサンドボックスがまだあるとき、付け替えられるサンドボックス（`findRecreatedSandboxFor`）があるときは何もしない。
+ */
+export function recreateSandbox(id: string, onProgress: (p: ProjectProgress) => void): Promise<void> {
+  const running = recreating.get(id)
+  if (running) return running
+  const task = runRecreateSandbox(id, onProgress).finally(() => recreating.delete(id))
+  recreating.set(id, task)
+  return task
+}
+
+async function runRecreateSandbox(id: string, onProgress: (p: ProjectProgress) => void): Promise<void> {
+  const project = projectsStore.findSandbox(id)
+  if (!project) throw new Error(`project not found: ${id}`)
+  const info = await stat(project.hostPath).catch(() => null)
+  if (!info?.isDirectory()) throw new Error(sandboxUnreachableMessage({ reason: 'workspaceMissing' }))
+
+  let sandboxes: SbxLsEntry[]
+  try {
+    sandboxes = await sbxLsRetryingPath()
+  } catch (err) {
+    if (isSbxNotFoundMessage(err instanceof Error ? err.message : String(err))) throw err
+    const checks = await sbxDiagnoseChecks().catch(() => null)
+    throw new Error(sandboxUnreachableMessage(classifySbxFailure(checks)), { cause: err })
   }
-  projectsStore.upsert(project)
-  return project
+  if (sandboxes.some((s) => s.id === project.sandboxId)) return
+  if (await findRecreatedSandboxFor(project, sandboxes)) return
+
+  const sandboxName = deriveSandboxName(project.sandboxName, new Set(sandboxes.map((s) => s.name)))
+  const sandboxId = await createSandbox({
+    hostPath: project.hostPath,
+    agentId: project.agentId,
+    sandboxName,
+    onProgress
+  })
+
+  // パスの実測に失敗しても作ったサンドボックスを見失わないよう、先に結び付ける。
+  updateSandbox(id, { sandboxName, sandboxId })
+  logAppEvent(`recreated sandbox for project ${id}: ${project.sandboxId} -> ${sandboxId} (${sandboxName})`)
+
+  onProgress({ step: 'measure', message: 'ワークスペースのパスを確認しています…' })
+  updateSandbox(id, { sandboxPath: await sbxMeasureSandboxPath(sandboxName) })
+}
+
+/** 待っている間に変わった設定を上書きしないよう、保存済みの最新の値に重ねる。 */
+function updateSandbox(
+  id: string,
+  patch: Partial<Pick<SandboxProject, 'sandboxName' | 'sandboxId' | 'sandboxPath'>>
+): void {
+  const latest = projectsStore.findSandbox(id)
+  if (!latest) throw new Error(`project not found: ${id}`)
+  projectsStore.upsert({ ...latest, ...patch })
 }
 
 export async function createFromExistingSandbox(req: CreateFromExistingRequest): Promise<Project> {

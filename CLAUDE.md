@@ -208,7 +208,8 @@ sandbox, so old data needs no migration). Created from flows 1/2 by picking "(no
 URL) has only the Filer, editors and browser — no chat/history/command drawer/"+"/status/plan usage, no "add to context";
 the browser's right-click offers "save screenshot (and annotate)" instead of chat hand-offs. `sbx` isn't called at all when
 only local projects exist. sbx/ACP code looks projects up via `projectsStore.findSandbox`. There is no converting a
-project between kinds — delete and re-create it; a folder can be registered as only one project (G-3-5, enforced in
+project between kinds — delete and re-create it (deleting a project also deletes its local session records; a missing
+sandbox is instead replaced in place, keeping the project id, via `recreateSandbox` — decisions.md N-2-2c); a folder can be registered as only one project (G-3-5, enforced in
 `projectService.ts`'s `assertNotRegistered`), and bookmarks are keyed by folder so they survive that.
 
 A **command line tool** `shovel [path]` (decisions.md G-3-4, flows.md §2-5) opens a project from a terminal: the
