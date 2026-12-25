@@ -21,6 +21,8 @@ import {
 import { RESTORE_UNSUPPORTED_MARKER } from '@shared/restoreMarker'
 import { buildHistoryEntries } from './historyEntries'
 import { runConnectPreflight } from './connectPreflight'
+import { describeAdapterError, pruneOldAdapters, removeAdapters, waitForAdapterRemoval } from './acpCacheService'
+import { ADAPTER_BUSY_MARKER } from '@shared/acpCache'
 import { notePlanUsageActivity } from './planUsageService'
 import { clearChatBusy, setChatBusy } from './keepAwakeService'
 import { initialTranscriptState, transcriptReducer, type TranscriptState } from '@shared/transcriptState'
@@ -84,6 +86,7 @@ async function startTab(
   const agent = getAgentEntry(project.agentId)
   if (!agent) throw new Error(`unknown agent: ${project.agentId}`)
 
+  await waitForAdapterRemoval(project.sandboxName)
   await runConnectPreflight(project, agent, onProgress, BrowserWindow.fromWebContents(webContents))
 
   pendingEvents.set(sessionId, [])
@@ -108,7 +111,7 @@ async function startTab(
     )
   } catch (err) {
     pendingEvents.delete(sessionId)
-    throw err
+    throw await describeAdapterError(project.sandboxName, err)
   }
   tabs.set(sessionId, {
     projectId,
@@ -128,7 +131,22 @@ async function startTab(
     closeTab(sessionId)
   })
 
+  void pruneOldAdapters(projectId)
+
   return { sessionId, snapshotId: opened.snapshotId, meta: opened.meta }
+}
+
+/** プロジェクトに接続中のタブがあるか。 */
+export function hasLiveTabs(projectId: string): boolean {
+  return liveTabFor(projectId) !== null
+}
+
+/** ACP アダプタを消し、次の接続で入れ直させる。接続中のタブがあれば断る。 */
+export async function reinstallAdapter(projectId: string): Promise<void> {
+  const project = projectsStore.findSandbox(projectId)
+  if (!project) throw new Error(`project not found: ${projectId}`)
+  if (hasLiveTabs(projectId)) throw new Error(ADAPTER_BUSY_MARKER)
+  await removeAdapters(project)
 }
 
 export async function openTab(

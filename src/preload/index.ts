@@ -113,7 +113,8 @@ const api: RendererApi = {
     list: () => ipcRenderer.invoke(IpcChannel.AgentsList),
     acpUpdateOffer: (projectId) => ipcRenderer.invoke(IpcChannel.AgentsAcpUpdateOffer, projectId),
     resolveAcpUpdate: (projectId, update) => ipcRenderer.invoke(IpcChannel.AgentsResolveAcpUpdate, projectId, update),
-    rollbackAcpVersion: (projectId) => ipcRenderer.invoke(IpcChannel.AgentsRollbackAcpVersion, projectId)
+    rollbackAcpVersion: (projectId) => ipcRenderer.invoke(IpcChannel.AgentsRollbackAcpVersion, projectId),
+    reinstallAdapter: (projectId) => ipcRenderer.invoke(IpcChannel.AgentsReinstallAdapter, projectId)
   },
   session: {
     openTab: (projectId, requestId) => ipcRenderer.invoke(IpcChannel.SessionOpenTab, projectId, requestId),

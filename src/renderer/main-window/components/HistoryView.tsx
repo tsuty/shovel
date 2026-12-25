@@ -6,7 +6,7 @@ import { isRestoreUnsupportedMessage } from '@shared/restoreMarker'
 import { snapshotEntriesToEvents } from '@shared/snapshotEvents'
 import { Button } from '../../shared/components/ui/button'
 import { isAuthRequiredMessage } from '@shared/authMarker'
-import { friendlyErrorMessage, needsSbxLogin } from '../../shared/friendlyError'
+import { friendlyErrorMessage, needsAdapterReinstall, needsSbxLogin } from '../../shared/friendlyError'
 import { initialTranscriptState, transcriptReducer } from '@shared/transcriptState'
 import { Transcript } from './Transcript'
 import { TAB_TOOLBAR_CLASS } from '../tabToolbar'
@@ -63,11 +63,14 @@ export function HistoryView({
   const [resuming, setResuming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showSbxLogin, setShowSbxLogin] = useState(false)
+  const [showReinstall, setShowReinstall] = useState(false)
+  const [reinstalling, setReinstalling] = useState(false)
 
   async function resume(): Promise<void> {
     setResuming(true)
     setError(null)
     setShowSbxLogin(false)
+    setShowReinstall(false)
     try {
       await onResume()
     } catch (err) {
@@ -77,10 +80,25 @@ export function HistoryView({
         return
       }
       setShowSbxLogin(needsSbxLogin(message))
+      setShowReinstall(needsAdapterReinstall(message))
       setError(isRestoreUnsupportedMessage(message) ? t('history.resumeUnsupported') : friendlyErrorMessage(message, t))
     } finally {
       setResuming(false)
     }
+  }
+
+  /** ACP アダプタを消してから、再開をやり直す。 */
+  async function reinstallAndResume(): Promise<void> {
+    setReinstalling(true)
+    try {
+      await window.shovel.agents.reinstallAdapter(snapshot.projectId)
+    } catch (err) {
+      setError(friendlyErrorMessage(err instanceof Error ? err.message : String(err), t))
+      return
+    } finally {
+      setReinstalling(false)
+    }
+    await resume()
   }
 
   return (
@@ -95,7 +113,7 @@ export function HistoryView({
         <div className={cn(TAB_TOOLBAR_CLASS, 'justify-between gap-2 bg-muted/30 px-3 text-xs text-muted-foreground')}>
           <span className="truncate">{t(agentOnly ? 'history.agentOnlyNotice' : 'history.readOnlyNotice')}</span>
           <div className="flex shrink-0 gap-2">
-            <Button size="sm" disabled={resuming || !snapshot.acpSessionId} onClick={() => void resume()}>
+            <Button size="sm" disabled={resuming || reinstalling || !snapshot.acpSessionId} onClick={() => void resume()}>
               {resuming ? t('history.resuming') : t('history.resume')}
             </Button>
             <Button size="sm" variant="outline" onClick={onStartNew}>
@@ -113,6 +131,15 @@ export function HistoryView({
               onClick={() => void window.shovel.projects.openSbxLogin()}
             >
               {t('errors.sandboxUnreachable.signIn')}
+            </button>
+          )}
+          {showReinstall && (
+            <button
+              className="mt-2 font-medium hover:underline disabled:opacity-50"
+              disabled={reinstalling}
+              onClick={() => void reinstallAndResume()}
+            >
+              {t(reinstalling ? 'errors.adapter.reinstalling' : 'errors.adapter.reinstall')}
             </button>
           )}
         </div>

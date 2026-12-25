@@ -70,7 +70,9 @@ import {
   refreshTab,
   renameSession,
   setSessionConfigOption,
-  setSessionMode
+  setSessionMode,
+  hasLiveTabs,
+  reinstallAdapter
 } from '../domain/sessionManager'
 import {
   copyEntry,
@@ -231,7 +233,10 @@ export function registerIpc(): void {
   })
   ipcMain.handle(IpcChannel.ProjectsPickBaseDirectory, () => pickDirectory())
   ipcMain.handle(IpcChannel.ProjectsDiagnose, () => diagnose())
-  ipcMain.handle(IpcChannel.ProjectsDiagnostics, (_event, id: string) => getProjectDiagnostics(id))
+  ipcMain.handle(IpcChannel.ProjectsDiagnostics, async (_event, id: string) => ({
+    ...(await getProjectDiagnostics(id)),
+    hasOpenChats: hasLiveTabs(id)
+  }))
   ipcMain.handle(IpcChannel.ProjectsStop, (_event, id: string) => stopProject(id))
   ipcMain.handle(IpcChannel.ProjectsOpenDataDir, (_event, id: string, kind: DataDirKind) => openDataDir(id, kind))
   ipcMain.handle(IpcChannel.ProjectsNetworkBlocks, (_event, id: string) => getNetworkBlocks(id))
@@ -257,6 +262,7 @@ export function registerIpc(): void {
     resolveAcpUpdate(projectId, update)
   )
   ipcMain.handle(IpcChannel.AgentsRollbackAcpVersion, (_event, projectId: string) => rollbackAcpVersion(projectId))
+  ipcMain.handle(IpcChannel.AgentsReinstallAdapter, (_event, projectId: string) => reinstallAdapter(projectId))
 
   ipcMain.handle(IpcChannel.SessionOpenTab, (event, projectId: string, requestId?: string) =>
     openTab(projectId, event.sender, (step, detail) => {

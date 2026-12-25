@@ -393,7 +393,7 @@ async function readSessionLogs(projectId: string): Promise<Pick<ProjectDiagnosti
   }
 }
 
-export async function getProjectDiagnostics(id: string): Promise<ProjectDiagnostics> {
+export async function getProjectDiagnostics(id: string): Promise<Omit<ProjectDiagnostics, 'hasOpenChats'>> {
   const project = projectsStore.findSandbox(id)
   if (!project) throw new Error(`sandbox project not found: ${id}`)
   const [diagnoseOutput, sandboxes, logs] = await Promise.all([

@@ -29,6 +29,8 @@ export function ConnectingView({
   steps,
   error,
   onSbxLogin,
+  onReinstall,
+  reinstalling = false,
   onRetry,
   onClose
 }: {
@@ -36,6 +38,10 @@ export function ConnectingView({
   error?: string
   /** 失敗の原因が Docker への未サインインのとき、`sbx login` を開く。 */
   onSbxLogin?: () => void
+  /** 失敗の原因が ACP アダプタの欠けのとき、入れ直して接続し直す。 */
+  onReinstall?: () => void
+  /** 入れ直しのためにアダプタを消している途中か。 */
+  reinstalling?: boolean
   onRetry: () => void
   onClose: () => void
 }): React.JSX.Element {
@@ -112,7 +118,20 @@ export function ConnectingView({
                   {t('errors.sandboxUnreachable.signIn')}
                 </button>
               )}
-              <button className="font-medium hover:underline" onClick={onRetry}>
+              {onReinstall && (
+                <button
+                  className="font-medium hover:underline disabled:opacity-50"
+                  disabled={reinstalling}
+                  onClick={onReinstall}
+                >
+                  {t(reinstalling ? 'errors.adapter.reinstalling' : 'errors.adapter.reinstall')}
+                </button>
+              )}
+              <button
+                className="font-medium hover:underline disabled:opacity-50"
+                disabled={reinstalling}
+                onClick={onRetry}
+              >
                 {t('common.retry')}
               </button>
               <button className="font-medium hover:underline" onClick={onClose}>
