@@ -260,6 +260,10 @@ Known, deliberate scope-narrowings worth knowing about before extending this cod
   (`.deleted`, backups renamed along with it; C-5); backups/deleted records open as Read Only
   `history` tabs (`readOnlyKind`) and are searchable via the 🔎 in the history panel (C-6,
   `src/main/domain/localSearch.ts`). Neither backups nor deleted records are ever pruned.
+- A record the agent has forgotten can't be resumed, but "start from this record" (history + Read Only tabs) writes it as
+  Markdown to `.shovel/handoff/` (own `*` `.gitignore`; messages, compaction summaries and question answers in full, tool calls as one
+  line, no thoughts/diffs/output) and opens a new chat with it attached and a draft prompt — never sent automatically. The new
+  record links back via `SessionSnapshot.continuedFrom` (`src/shared/handoff.ts`, `handoffService.ts`, decisions.md C-7).
 - The history list is the **union of `session/list` and local snapshots** (decisions.md C-1/C-2
   補遺, `listHistory` in `sessionManager.ts`), matched by `acpSessionId`, with a per-row state
   (`both` / `localOnly` / `agentOnly` / `unknown` when `session/list` couldn't be fetched).

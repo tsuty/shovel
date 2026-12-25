@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, type WebContents } from 'electron'
 import { getAgentEntry } from '@shared/agentTable'
-import type { HistoryListing, SessionMeta } from '@shared/types/session'
+import type { HandoffSource, HistoryListing, SessionMeta } from '@shared/types/session'
 import type { TranscriptAction, TranscriptEvent } from '@shared/types/transcript'
 import { IpcChannel, type SessionEnvelope, type SessionOpenStep } from '@shared/ipc'
 import {
@@ -76,7 +76,8 @@ async function startTab(
   webContents: WebContents,
   sessionId: string,
   restore?: RestoreRequest,
-  onProgress?: OpenProgress
+  onProgress?: OpenProgress,
+  continuedFrom?: HandoffSource
 ): Promise<OpenedTab> {
   if (tabCountForWindow(webContents) >= MAX_TABS_PER_WINDOW) {
     throw new Error('タブは最大10個までです。')
@@ -107,7 +108,8 @@ async function startTab(
         onTurnSaved: () => notifyHistoryChanged(webContents, projectId),
         onProgress
       },
-      restore
+      restore,
+      continuedFrom
     )
   } catch (err) {
     pendingEvents.delete(sessionId)
@@ -152,9 +154,10 @@ export async function reinstallAdapter(projectId: string): Promise<void> {
 export async function openTab(
   projectId: string,
   webContents: WebContents,
-  onProgress?: OpenProgress
+  onProgress?: OpenProgress,
+  continuedFrom?: HandoffSource
 ): Promise<OpenedTab> {
-  return startTab(projectId, webContents, randomUUID(), undefined, onProgress)
+  return startTab(projectId, webContents, randomUUID(), undefined, onProgress, continuedFrom)
 }
 
 /**
@@ -176,14 +179,15 @@ export async function resumeTab(
   requireNotOpen(snapshot.acpSessionId)
 
   const tabId = tabs.has(snapshot.sessionId) || pendingEvents.has(snapshot.sessionId) ? randomUUID() : snapshot.sessionId
-  return startTab(projectId, webContents, tabId, {
+  const restore: RestoreRequest = {
     snapshotId: snapshot.sessionId,
     acpSessionId: snapshot.acpSessionId,
     entries: snapshot.entries,
     title: snapshot.title,
     systemPrompt: snapshot.systemPrompt,
     origin: snapshot.origin
-  })
+  }
+  return startTab(projectId, webContents, tabId, restore, undefined, snapshot.continuedFrom)
 }
 
 /**

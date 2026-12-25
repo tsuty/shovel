@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { findHandoffSource } from '@shared/handoff'
 import type { AcpUpdateOffer, ProjectWithStatus } from '@shared/types/project'
 import type {
+  Handoff,
+  HandoffSource,
   HistoryEntry,
   LocalRecordSummary,
   RestoredTab,
@@ -80,6 +83,10 @@ type Tab =
       title: string
       meta: SessionMeta
       initialAttachments: string[]
+      /** 入力欄に最初から入れておく文章。 */
+      initialDraft?: string
+      /** 別の記録を引き継いで始めたチャットなら、その記録。 */
+      continuedFrom?: HandoffSource
     }
   | {
       /**
@@ -90,6 +97,8 @@ type Tab =
       sessionId: string
       title: string
       steps: ConnectingStepRecord[]
+      /** 記録を引き継いで始めるとき、書き出したファイル。 */
+      handoff?: Handoff
       /** 失敗したときのエラー（表示用に整えたもの）。 */
       error?: string
       /** 失敗の原因が Docker への未サインインか（`sbx login` へ誘導する）。 */
@@ -314,9 +323,9 @@ export function App(): React.JSX.Element {
 
   /**
    * 接続中タブをすぐに出してから接続する。接続できたらその場でセッションタブに差し替える。
-   * `paneId` のペイン（省略時は前面のペイン）に開く。
+   * `paneId` のペイン（省略時は前面のペイン）に開く。`handoff` があれば、その記録を引き継ぐチャットにする。
    */
-  function openNewTab(paneId?: string): void {
+  function openNewTab(paneId?: string, handoff?: Handoff): void {
     if (!projectId || local || limitedTabCount >= MAX_SESSION_TABS) return
     setError(null)
     const id = `connecting:${crypto.randomUUID()}`
@@ -326,11 +335,12 @@ export function App(): React.JSX.Element {
         kind: 'connecting',
         sessionId: id,
         title: t('mainWindow.newChatTitle', { count: sessionTabCount + 1 }),
-        steps: []
+        steps: [],
+        handoff
       }
     ])
     activate(id, paneId)
-    void connectTab(id)
+    void connectTab(id, handoff)
   }
 
   function updateConnectingTab(
@@ -341,12 +351,12 @@ export function App(): React.JSX.Element {
   }
 
   /** 接続中タブ（またはその再試行）の接続。 */
-  async function connectTab(id: string): Promise<void> {
+  async function connectTab(id: string, handoff?: Handoff): Promise<void> {
     if (!projectId) return
     updateConnectingTab(id, { steps: [], error: undefined, needsSbxLogin: false, needsReinstall: false })
 
     try {
-      const { sessionId, snapshotId, meta } = await window.shovel.session.openTab(projectId, id)
+      const { sessionId, snapshotId, meta } = await window.shovel.session.openTab(projectId, id, handoff?.source)
       // 接続の途中で閉じられていたら、開けたセッションをそのまま閉じる。
       if (abandonedConnectingIdsRef.current.delete(id)) {
         void window.shovel.session.closeTab(sessionId)
@@ -354,12 +364,22 @@ export function App(): React.JSX.Element {
         return
       }
       refreshProjects()
-      // 自動添付が有効なら、最後に開いていたファイルを初期チップにする。
-      const initialAttachments = settings?.autoAttachActiveFile && lastOpenedFilePath ? [lastOpenedFilePath] : []
+      // 引き継ぐ記録か、自動添付が有効なら最後に開いていたファイルを、初期チップにする。
+      const autoAttach = settings?.autoAttachActiveFile && lastOpenedFilePath ? [lastOpenedFilePath] : []
+      const initialAttachments = handoff ? [handoff.relPath] : autoAttach
       setTabs((prev) =>
         prev.map((tab) =>
           tab.sessionId === id && tab.kind === 'connecting'
-            ? { kind: 'session', sessionId, snapshotId, title: tab.title, meta, initialAttachments }
+            ? {
+                kind: 'session',
+                sessionId,
+                snapshotId,
+                title: tab.title,
+                meta,
+                initialAttachments,
+                initialDraft: handoff && t('handoff.draft'),
+                continuedFrom: handoff?.source
+              }
             : tab
         )
       )
@@ -370,7 +390,7 @@ export function App(): React.JSX.Element {
       // 接続前の確認で未ログインと分かったとき・接続時の認証エラーのときは認証画面を出す。
       if (isAuthRequiredMessage(message)) {
         removeConnectingTab(id)
-        openAuthDialog(() => openNewTab())
+        openAuthDialog(() => openNewTab(undefined, handoff))
         return
       }
       updateConnectingTab(id, {
@@ -382,7 +402,7 @@ export function App(): React.JSX.Element {
   }
 
   /** ACP アダプタを消してから、接続中タブの接続をやり直す。 */
-  async function reinstallAndConnect(id: string): Promise<void> {
+  async function reinstallAndConnect(id: string, handoff?: Handoff): Promise<void> {
     if (!projectId) return
     updateConnectingTab(id, { reinstalling: true })
     try {
@@ -396,7 +416,7 @@ export function App(): React.JSX.Element {
     updateConnectingTab(id, { reinstalling: false })
     // 消している間に閉じられていたら接続しない。
     if (abandonedConnectingIdsRef.current.delete(id)) return
-    void connectTab(id)
+    void connectTab(id, handoff)
   }
 
   /** 認証画面を出す。`onConfirmed` はログインを確かめられたときに呼ぶ。 */
@@ -714,6 +734,28 @@ export function App(): React.JSX.Element {
     activate(id)
   }
 
+  /** ローカル記録を書き出し、それを添付した新しいチャットを開く。書き出せなければ例外を投げる。 */
+  async function handOffRecord(fileName: string, paneId?: string): Promise<void> {
+    if (!projectId) return
+    if (limitedTabCount >= MAX_SESSION_TABS) throw new Error(t('mainWindow.tabLimitReached'))
+    let handoff: Handoff
+    try {
+      handoff = await window.shovel.session.createHandoff(projectId, fileName)
+    } catch (err) {
+      console.error(err)
+      throw new Error(t('handoff.failed'), { cause: err })
+    }
+    openNewTab(paneId, handoff)
+  }
+
+  /** 引き継ぎ元の記録を開く。 */
+  async function openHandoffSource(source: HandoffSource): Promise<void> {
+    if (!projectId) return
+    const record = findHandoffSource(await window.shovel.session.listLocalRecords(projectId), source)
+    if (record) await openLocalRecord(record)
+    else setError(t('handoff.sourceMissing'))
+  }
+
   /**
    * 履歴タブの「再開」。成功したら履歴タブをライブのセッションタブへ差し替える。
    * タブ id は元のスナップショットの id を引き継ぐ。
@@ -734,7 +776,8 @@ export function App(): React.JSX.Element {
               snapshotId,
               title: snapshot.title || t('history.untitled'),
               meta,
-              initialAttachments: []
+              initialAttachments: [],
+              continuedFrom: snapshot.continuedFrom
             }
           : tab
       )
@@ -815,7 +858,12 @@ export function App(): React.JSX.Element {
     setTabs((prev) =>
       prev.map((tab) =>
         tab.sessionId === sessionId && tab.kind === 'session'
-          ? { ...tab, snapshotId, title: t('mainWindow.newChatTitle', { count: sessionTabCount }) }
+          ? {
+              ...tab,
+              snapshotId,
+              title: t('mainWindow.newChatTitle', { count: sessionTabCount }),
+              continuedFrom: undefined
+            }
           : tab
       )
     )
@@ -1034,6 +1082,9 @@ export function App(): React.JSX.Element {
                       sessionId={tab.sessionId}
                       initialMeta={tab.meta}
                       initialAttachments={tab.initialAttachments}
+                      initialDraft={tab.initialDraft}
+                      continuedFrom={tab.continuedFrom}
+                      onOpenHandoffSource={(source) => void openHandoffSource(source)}
                       sendKey={settings?.sendKey ?? 'enter'}
                       diffLayout={settings?.diffLayout}
                       onOpenFile={openFile}
@@ -1051,6 +1102,8 @@ export function App(): React.JSX.Element {
                       onResume={() => resumeHistory(tab.snapshot, tab.agentOnly)}
                       onAuthRequired={openAuthDialog}
                       onStartNew={() => openNewTab(pane?.id)}
+                      onHandOff={() => handOffRecord(tab.recordFileName ?? `${tab.snapshot.sessionId}.json`, pane?.id)}
+                      onOpenHandoffSource={(source) => void openHandoffSource(source)}
                       onOpenFile={openFile}
                       diffLayout={settings?.diffLayout}
                     />
@@ -1059,9 +1112,9 @@ export function App(): React.JSX.Element {
                       steps={tab.steps}
                       error={tab.error}
                       onSbxLogin={tab.needsSbxLogin ? () => void window.shovel.projects.openSbxLogin() : undefined}
-                      onReinstall={tab.needsReinstall ? () => void reinstallAndConnect(tab.sessionId) : undefined}
+                      onReinstall={tab.needsReinstall ? () => void reinstallAndConnect(tab.sessionId, tab.handoff) : undefined}
                       reinstalling={tab.reinstalling}
-                      onRetry={() => void connectTab(tab.sessionId)}
+                      onRetry={() => void connectTab(tab.sessionId, tab.handoff)}
                       onClose={() => void closeTab(tab.sessionId)}
                     />
                   ) : tab.kind === 'browser' ? (

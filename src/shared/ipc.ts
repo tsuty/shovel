@@ -7,6 +7,8 @@
 import type { TranscriptAction, TranscriptEvent } from './types/transcript'
 import type { AcpUpdateOffer, AgentEntry, Project, ProjectListResult, SandboxProject } from './types/project'
 import type {
+  Handoff,
+  HandoffSource,
   HistoryListing,
   LocalRecordSummary,
   LocalSearchResult,
@@ -108,6 +110,7 @@ export const IpcChannel = {
   SessionDeleteBackups: 'session:deleteBackups',
   SessionListLocalRecords: 'session:listLocalRecords',
   SessionReadLocalRecord: 'session:readLocalRecord',
+  SessionCreateHandoff: 'session:createHandoff',
   SessionSearchLocal: 'session:searchLocal',
 
   FsList: 'fs:list',
@@ -385,7 +388,9 @@ export interface RendererApi {
     /** `sessionId` はタブ id、`snapshotId` はそのタブがいま書き込んでいるスナップショットの id。 */
     openTab(
       projectId: string,
-      requestId?: string
+      requestId?: string,
+      /** 別の記録を引き継いで始めるとき、その記録。新しい記録に残す。 */
+      continuedFrom?: HandoffSource
     ): Promise<{ sessionId: string; snapshotId: string; meta: SessionMeta }>
     /** `openTab` の途中経過（`requestId` を渡したときだけ届く）。 */
     onOpenProgress(cb: (progress: SessionOpenProgress) => void): () => void
@@ -424,6 +429,8 @@ export interface RendererApi {
     listLocalRecords(projectId: string): Promise<LocalRecordSummary[]>
     /** ファイル名で指定したローカル記録（バックアップ・削除済みを含む）を読む。 */
     readLocalRecord(projectId: string, fileName: string): Promise<SessionSnapshot | null>
+    /** ローカル記録を、別のセッションへ引き継ぐための Markdown としてプロジェクトの中に書き出す。 */
+    createHandoff(projectId: string, fileName: string): Promise<Handoff>
     /** ローカルセッション検索。新しい検索に追い越されたときは null。 */
     searchLocal(projectId: string, query: string, includeDeleted: boolean): Promise<LocalSearchResult[] | null>
     /** 履歴一覧を取り直すべきときの通知（引数は projectId）。 */
