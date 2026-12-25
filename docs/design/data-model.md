@@ -142,6 +142,8 @@ V-2 / V-3 / V-10 / V-11 の検証を待って埋める（[open-issues.md](./open
   （読み込み失敗で接続そのものを壊さないため）
 - **`systemPrompt` を持つ**（`session/new` で送ったシステムプロンプトの追記。送らなかったら無い）。
   再開時の `session/load` / `session/resume` に同じ値を送る（decisions.md A-1i）
+- **`origin` を持つ**（shovel の外で作られたセッションなら `'external'`。shovel で始めたものには無い）。
+  履歴の「他で作られた」の印に使う（decisions.md C-1/C-2 補遺2）
 - プロンプトを一度も受け取っていないセッションは、別セッションへ切り替える際に
   破棄する（空セッションがエージェント側に溜まるのを防ぐ）
 

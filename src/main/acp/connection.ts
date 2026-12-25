@@ -27,6 +27,7 @@ import type {
   SessionCommand,
   SessionMeta,
   SessionMode,
+  SessionOrigin,
   SessionUsage,
   SnapshotEntry
 } from '@shared/types/session'
@@ -227,6 +228,8 @@ export async function openAcpSession(
    * 復元したセッションでは、スナップショットに記録されていた値。
    */
   let sessionSystemPrompt: string | undefined = restore?.systemPrompt
+  /** いまのセッションの作成元（スナップショットに記録する）。 */
+  let sessionOrigin: SessionOrigin | undefined = restore?.origin
 
   /** ターン終了時: 記録を保存してから、履歴一覧を取り直す契機を知らせる。 */
   function persistAfterTurn(): void {
@@ -289,6 +292,7 @@ export async function openAcpSession(
       title: sessionTitleStore.get(snapshotId) ?? agentTitle ?? restoredTitle ?? snapshotAcc.title(),
       savedAt: Date.now(),
       systemPrompt: sessionSystemPrompt,
+      origin: sessionOrigin,
       entries: snapshotAcc.snapshotEntries()
     }).catch(() => {
       // 書き込みに失敗しても接続は維持する。
@@ -781,6 +785,7 @@ export async function openAcpSession(
       await persistSnapshot()
       restoredTitle = undefined
       agentTitle = undefined
+      sessionOrigin = undefined
       snapshotId = randomUUID()
       const previousAcpSessionId = currentSession.sessionId
       currentSession.dispose()
@@ -978,6 +983,8 @@ export interface RestoreRequest {
   title?: string
   /** 元のセッションを始めたときに送ったシステムプロンプトの追記（スナップショットに記録してある）。 */
   systemPrompt?: string
+  /** セッションの作成元。以降の保存に引き継ぐ。 */
+  origin?: SessionOrigin
 }
 
 interface MutableMetaState {

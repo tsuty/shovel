@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, type WebContents } from 'electron'
 import { getAgentEntry } from '@shared/agentTable'
-import type { HistoryEntry, HistoryListing, SessionMeta } from '@shared/types/session'
+import type { HistoryListing, SessionMeta } from '@shared/types/session'
 import type { TranscriptAction, TranscriptEvent } from '@shared/types/transcript'
 import { IpcChannel, type SessionEnvelope, type SessionOpenStep } from '@shared/ipc'
 import {
@@ -19,6 +19,7 @@ import {
   softDeleteSnapshot
 } from '../persistence/snapshot'
 import { RESTORE_UNSUPPORTED_MARKER } from '@shared/restoreMarker'
+import { buildHistoryEntries } from './historyEntries'
 import { runConnectPreflight } from './connectPreflight'
 import { notePlanUsageActivity } from './planUsageService'
 import { clearChatBusy, setChatBusy } from './keepAwakeService'
@@ -162,7 +163,8 @@ export async function resumeTab(
     acpSessionId: snapshot.acpSessionId,
     entries: snapshot.entries,
     title: snapshot.title,
-    systemPrompt: snapshot.systemPrompt
+    systemPrompt: snapshot.systemPrompt,
+    origin: snapshot.origin
   })
 }
 
@@ -178,7 +180,7 @@ export async function resumeAgentSession(
 ): Promise<OpenedTab> {
   requireNotOpen(acpSessionId)
   const id = randomUUID()
-  return startTab(projectId, webContents, id, { snapshotId: id, acpSessionId, entries: [], title })
+  return startTab(projectId, webContents, id, { snapshotId: id, acpSessionId, entries: [], title, origin: 'external' })
 }
 
 function requireNotOpen(acpSessionId: string): void {
@@ -223,36 +225,14 @@ export async function listHistory(projectId: string): Promise<HistoryListing> {
   for (const { snapshot } of await readRecordsForProject(projectId, () => true, new Set(['deleted']))) {
     if (snapshot.acpSessionId) deletedAcpIds.add(snapshot.acpSessionId)
   }
-  const agentById = new Map((agentSessions ?? []).map((info) => [info.acpSessionId, info]))
-
-  const entries: HistoryEntry[] = []
-  const coveredAcpIds = new Set<string>()
-  for (const snapshot of await listSnapshotsForProject(projectId)) {
-    if (openSnapshotIds.has(snapshot.sessionId)) continue
-    const agent = snapshot.acpSessionId ? agentById.get(snapshot.acpSessionId) : undefined
-    if (snapshot.acpSessionId) coveredAcpIds.add(snapshot.acpSessionId)
-    entries.push({
-      key: snapshot.sessionId,
-      snapshotId: snapshot.sessionId,
-      acpSessionId: snapshot.acpSessionId,
-      // 名前変更の上書き → エージェントが付けたタイトル → ローカル記録のタイトル（最初の発言）。
-      title: sessionTitleStore.get(snapshot.sessionId) ?? (agent?.title || snapshot.title || ''),
-      updatedAt: Math.max(snapshot.savedAt, agent?.updatedAt ?? 0),
-      state: agentSessions === null ? 'unknown' : agent ? 'both' : 'localOnly'
-    })
-  }
-  for (const info of agentSessions ?? []) {
-    const id = info.acpSessionId
-    if (coveredAcpIds.has(id) || openAcpIds.has(id) || deletedAcpIds.has(id)) continue
-    entries.push({
-      key: `acp:${id}`,
-      acpSessionId: id,
-      title: info.title ?? '',
-      updatedAt: info.updatedAt ?? 0,
-      state: 'agentOnly'
-    })
-  }
-  entries.sort((a, b) => b.updatedAt - a.updatedAt)
+  const entries = buildHistoryEntries({
+    snapshots: await listSnapshotsForProject(projectId),
+    agentSessions,
+    openSnapshotIds,
+    openAcpIds,
+    deletedAcpIds,
+    titleOverride: (snapshotId) => sessionTitleStore.get(snapshotId)
+  })
   return { entries, canDeleteAgentSessions: live?.capabilities.delete ?? false }
 }
 
