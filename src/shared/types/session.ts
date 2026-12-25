@@ -60,6 +60,20 @@ export interface SessionMeta {
 /** セッションの作成元。 */
 export type SessionOrigin = 'external'
 
+/** 別の記録を引き継いで始めたセッションの、引き継ぎ元のローカル記録。 */
+export interface HandoffSource {
+  /** 引き継いだときのファイル名。後で削除されると変わる。 */
+  fileName: string
+  title: string
+}
+
+/** 引き継ぎのために書き出したファイル。 */
+export interface Handoff {
+  /** プロジェクトのルートからの相対パス。 */
+  relPath: string
+  source: HandoffSource
+}
+
 /** 個別 JSON ファイルとして永続化するスナップショット。 */
 export interface SessionSnapshot {
   schemaVersion: 1
@@ -82,6 +96,8 @@ export interface SessionSnapshot {
   systemPrompt?: string
   /** このアプリの外で作られたセッションなら `external`。このアプリで始めたものと、項目ができる前の記録は undefined。 */
   origin?: SessionOrigin
+  /** 別の記録を引き継いで始めたセッションなら、その記録。 */
+  continuedFrom?: HandoffSource
   /** トランスクリプトの再描画に使うエントリ。 */
   entries: SnapshotEntry[]
 }

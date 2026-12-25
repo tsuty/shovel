@@ -27,6 +27,7 @@ import type {
   SessionCommand,
   SessionMeta,
   SessionMode,
+  HandoffSource,
   SessionOrigin,
   SessionUsage,
   SnapshotEntry
@@ -152,7 +153,8 @@ export async function openAcpSession(
   project: SandboxProject,
   agent: AgentEntry,
   callbacks: SessionRuntimeCallbacks,
-  restore?: RestoreRequest
+  restore?: RestoreRequest,
+  continuedFrom?: HandoffSource
 ): Promise<OpenedSession> {
   const acp = await loadAcpSdk()
   const logger = new SessionLogger(sessionId, project.id)
@@ -230,6 +232,8 @@ export async function openAcpSession(
   let sessionSystemPrompt: string | undefined = restore?.systemPrompt
   /** いまのセッションの作成元（スナップショットに記録する）。 */
   let sessionOrigin: SessionOrigin | undefined = restore?.origin
+  /** いまのセッションの引き継ぎ元（スナップショットに記録する）。 */
+  let sessionContinuedFrom = continuedFrom
 
   /** ターン終了時: 記録を保存してから、履歴一覧を取り直す契機を知らせる。 */
   function persistAfterTurn(): void {
@@ -288,11 +292,16 @@ export async function openAcpSession(
       sessionId: snapshotId,
       acpSessionId: currentAcpSessionId ?? undefined,
       projectId: project.id,
-      // 名前変更の上書き → エージェントが付けたタイトル → 復元元のタイトル → 最初の発言、の順。
-      title: sessionTitleStore.get(snapshotId) ?? agentTitle ?? restoredTitle ?? snapshotAcc.title(),
+      // 名前変更の上書き → エージェントが付けたタイトル → 復元元のタイトル → 引き継ぎ元のタイトル → 最初の発言、の順。
+      title:
+        sessionTitleStore.get(snapshotId) ??
+        agentTitle ??
+        restoredTitle ??
+        (sessionContinuedFrom?.title || snapshotAcc.title()),
       savedAt: Date.now(),
       systemPrompt: sessionSystemPrompt,
       origin: sessionOrigin,
+      continuedFrom: sessionContinuedFrom,
       entries: snapshotAcc.snapshotEntries()
     }).catch(() => {
       // 書き込みに失敗しても接続は維持する。
@@ -786,6 +795,7 @@ export async function openAcpSession(
       restoredTitle = undefined
       agentTitle = undefined
       sessionOrigin = undefined
+      sessionContinuedFrom = undefined
       snapshotId = randomUUID()
       const previousAcpSessionId = currentSession.sessionId
       currentSession.dispose()

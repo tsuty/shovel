@@ -5,6 +5,8 @@ import type { SessionMeta } from '@shared/types/session'
 import type { DiffLayout } from '@shared/types/settings'
 import type { AttachmentChip } from '@shared/types/transcript'
 import type { DraftInsertion } from '@shared/chatDraft'
+import type { HandoffSource } from '@shared/types/session'
+import { HandoffSourceLink } from './HandoffSourceLink'
 import { isAuthRequiredMessage } from '@shared/authMarker'
 import { initialTranscriptState, transcriptReducer } from '@shared/transcriptState'
 import { flushAllEditors } from '../editorRegistry'
@@ -23,6 +25,9 @@ export function SessionView({
   sessionId,
   initialMeta,
   initialAttachments = [],
+  initialDraft,
+  continuedFrom,
+  onOpenHandoffSource,
   onOpenFile,
   onStatusChange,
   onRefreshed,
@@ -36,6 +41,11 @@ export function SessionView({
   sessionId: string
   initialMeta: SessionMeta
   initialAttachments?: string[]
+  /** 入力欄に最初から入れておく文章。 */
+  initialDraft?: string
+  /** 別の記録を引き継いで始めたチャットなら、その記録。 */
+  continuedFrom?: HandoffSource
+  onOpenHandoffSource?: (source: HandoffSource) => void
   onOpenFile: (relPath: string) => void
   /** 背景タブの通知状態。TabBar が非アクティブなタブに反映する。 */
   onStatusChange?: (status: { sending: boolean; awaitingUser: boolean }) => void
@@ -95,8 +105,10 @@ export function SessionView({
     })
   }, [sessionId])
 
-  /** ブラウザの右クリックから入力欄へ足す文字。`nonce` で同じ文字の繰り返しも区別する。 */
-  const [insertRequest, setInsertRequest] = useState<{ insertion: DraftInsertion; nonce: number } | null>(null)
+  /** 最初の下書きと、ブラウザの右クリックから入力欄へ足す文字。`nonce` で同じ文字の繰り返しも区別する。 */
+  const [insertRequest, setInsertRequest] = useState<{ insertion: DraftInsertion; nonce: number } | null>(() =>
+    initialDraft ? { insertion: { text: initialDraft, mode: 'block' }, nonce: 1 } : null
+  )
   useEffect(() => {
     return registerInsertHandler(sessionId, (insertion) =>
       setInsertRequest((prev) => ({ insertion, nonce: (prev?.nonce ?? 0) + 1 }))
@@ -166,6 +178,7 @@ export function SessionView({
         >
           <RotateCw size={13} className={refreshing ? 'animate-spin' : undefined} />
         </button>
+        {continuedFrom && <HandoffSourceLink source={continuedFrom} onOpen={onOpenHandoffSource} />}
       </div>
       <Transcript
         state={state}

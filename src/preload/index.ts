@@ -118,7 +118,8 @@ const api: RendererApi = {
     reinstallAdapter: (projectId) => ipcRenderer.invoke(IpcChannel.AgentsReinstallAdapter, projectId)
   },
   session: {
-    openTab: (projectId, requestId) => ipcRenderer.invoke(IpcChannel.SessionOpenTab, projectId, requestId),
+    openTab: (projectId, requestId, continuedFrom) =>
+      ipcRenderer.invoke(IpcChannel.SessionOpenTab, projectId, requestId, continuedFrom),
     onOpenProgress: (cb) => {
       const listener = (_event: unknown, payload: SessionOpenProgress): void => cb(payload)
       ipcRenderer.on(IpcChannel.SessionOpenProgress, listener)
@@ -147,6 +148,7 @@ const api: RendererApi = {
     deleteHistory: (projectId, target) => ipcRenderer.invoke(IpcChannel.SessionDeleteHistory, projectId, target),
     deleteBackups: (projectId, snapshotId, fileNames) =>
       ipcRenderer.invoke(IpcChannel.SessionDeleteBackups, projectId, snapshotId, fileNames),
+    createHandoff: (projectId, fileName) => ipcRenderer.invoke(IpcChannel.SessionCreateHandoff, projectId, fileName),
     listLocalRecords: (projectId) => ipcRenderer.invoke(IpcChannel.SessionListLocalRecords, projectId),
     readLocalRecord: (projectId, fileName) => ipcRenderer.invoke(IpcChannel.SessionReadLocalRecord, projectId, fileName),
     searchLocal: (projectId, query, includeDeleted) =>

@@ -30,6 +30,7 @@ import {
   setProjectSystemPrompt,
   stopProject
 } from '../domain/projectService'
+import { createHandoff, toHandoffSource } from '../domain/handoffService'
 import { confirmRelinkRecreatedSandbox } from '../domain/recreatedSandboxService'
 import { openSandboxTerminal, openSbxLoginTerminal } from '../domain/terminal'
 import {
@@ -270,12 +271,22 @@ export function registerIpc(): void {
   ipcMain.handle(IpcChannel.AgentsRollbackAcpVersion, (_event, projectId: string) => rollbackAcpVersion(projectId))
   ipcMain.handle(IpcChannel.AgentsReinstallAdapter, (_event, projectId: string) => reinstallAdapter(projectId))
 
-  ipcMain.handle(IpcChannel.SessionOpenTab, (event, projectId: string, requestId?: string) =>
-    openTab(projectId, event.sender, (step, detail) => {
-      if (requestId && !event.sender.isDestroyed()) {
-        event.sender.send(IpcChannel.SessionOpenProgress, { requestId, step, detail })
-      }
-    })
+  ipcMain.handle(
+    IpcChannel.SessionOpenTab,
+    (event, projectId: string, requestId?: string, continuedFrom?: unknown) =>
+      openTab(
+        projectId,
+        event.sender,
+        (step, detail) => {
+          if (requestId && !event.sender.isDestroyed()) {
+            event.sender.send(IpcChannel.SessionOpenProgress, { requestId, step, detail })
+          }
+        },
+        toHandoffSource(continuedFrom)
+      )
+  )
+  ipcMain.handle(IpcChannel.SessionCreateHandoff, (_event, projectId: string, fileName: string) =>
+    createHandoff(projectId, fileName)
   )
   ipcMain.handle(IpcChannel.SessionResumeTab, (event, projectId: string, snapshotSessionId: string) =>
     resumeTab(projectId, snapshotSessionId, event.sender)

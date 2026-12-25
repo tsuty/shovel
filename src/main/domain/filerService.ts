@@ -45,7 +45,7 @@ export function resolveAbsolute(project: Project, relPath: string): string {
 }
 
 /** 「Name」「Name 2」「Name 3」…の規則で空き名前を探す。 */
-async function findAvailableName(dirAbs: string, base: string, ext: string): Promise<string> {
+export async function findAvailableName(dirAbs: string, base: string, ext: string): Promise<string> {
   let candidate = `${base}${ext}`
   for (let n = 2; ; n++) {
     try {
@@ -200,6 +200,15 @@ export async function createNewFile(projectId: string, parentRelPath: string, ki
   return parentRelPath ? `${parentRelPath}/${name}` : name
 }
 
+/** ファイル名に付ける時刻（`YYYYMMDD-HHMMSS`）。 */
+export function fileStamp(date: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  return (
+    `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-` +
+    `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
+  )
+}
+
 /** スクリーンショットを保存するフォルダ（プロジェクトのルートからの相対パス）。 */
 const SCREENSHOT_DIR = '.shovel/screenshots'
 
@@ -208,11 +217,7 @@ export async function saveScreenshot(projectId: string, png: Buffer, now = new D
   const project = requireProject(projectId)
   const dirAbs = resolveAbsolute(project, SCREENSHOT_DIR)
   await mkdir(dirAbs, { recursive: true })
-  const pad = (n: number): string => String(n).padStart(2, '0')
-  const stamp =
-    `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-` +
-    `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
-  const name = await findAvailableName(dirAbs, `screenshot-${stamp}`, '.png')
+  const name = await findAvailableName(dirAbs, `screenshot-${fileStamp(now)}`, '.png')
   await writeFile(path.join(dirAbs, name), png, { flag: 'wx' })
   return `${SCREENSHOT_DIR}/${name}`
 }
