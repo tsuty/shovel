@@ -11,6 +11,7 @@ import {
   DialogTitle
 } from './ui/dialog'
 import { Button } from './ui/button'
+import { friendlyErrorMessage } from '../friendlyError'
 import { NetworkBlocksSection } from './NetworkBlocksSection'
 import { SystemPromptSection } from './SystemPromptSection'
 
@@ -91,11 +92,13 @@ function SandboxProjectDetail({
   const [diagnostics, setDiagnostics] = useState<ProjectDiagnostics | null>(null)
   const [copied, setCopied] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
+  const [reinstall, setReinstall] = useState<'idle' | 'running' | 'done'>('idle')
 
   useEffect(() => {
     if (!open || !projectId) return
     setDiagnostics(null)
     setOpenError(null)
+    setReinstall('idle')
     void window.shovel.projects.diagnostics(projectId).then(setDiagnostics)
   }, [open, projectId])
 
@@ -140,6 +143,19 @@ function SandboxProjectDetail({
     if (project) setDiagnostics({ ...diagnostics, project })
   }
 
+  async function reinstallAdapter(): Promise<void> {
+    if (!diagnostics || !confirm(t('detail.confirmReinstallAdapter'))) return
+    setOpenError(null)
+    setReinstall('running')
+    try {
+      await window.shovel.agents.reinstallAdapter(diagnostics.project.id)
+      setReinstall('done')
+    } catch (err) {
+      setReinstall('idle')
+      setOpenError(friendlyErrorMessage(err instanceof Error ? err.message : String(err), t))
+    }
+  }
+
   async function copyAll(): Promise<void> {
     await navigator.clipboard.writeText(summaryText())
     setCopied(true)
@@ -148,7 +164,7 @@ function SandboxProjectDetail({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{diagnostics?.project.displayName ?? t('common.loading')}</DialogTitle>
         </DialogHeader>
@@ -173,6 +189,22 @@ function SandboxProjectDetail({
                   <button className="shrink-0 text-primary hover:underline" onClick={() => void rollbackAcp()}>
                     {t('detail.rollbackAcp', { version: diagnostics.project.previousAcpVersion })}
                   </button>
+                )}
+                {reinstall === 'done' ? (
+                  <span className="shrink-0 text-muted-foreground">{t('detail.reinstallAdapterDone')}</span>
+                ) : (
+                  <span
+                    className="shrink-0"
+                    title={t(diagnostics.hasOpenChats ? 'errors.adapter.busy' : 'detail.reinstallAdapterHint')}
+                  >
+                    <button
+                      className="text-primary hover:underline disabled:pointer-events-none disabled:opacity-50"
+                      disabled={diagnostics.hasOpenChats || reinstall === 'running'}
+                      onClick={() => void reinstallAdapter()}
+                    >
+                      {t(reinstall === 'running' ? 'errors.adapter.reinstalling' : 'detail.reinstallAdapter')}
+                    </button>
+                  </span>
                 )}
               </dd>
               <dt className="text-muted-foreground">{t('detail.logsDir')}</dt>

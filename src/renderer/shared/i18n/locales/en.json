@@ -19,6 +19,10 @@
     "agent": "Agent",
     "rollbackAcp": "Roll back to {{version}}",
     "confirmRollbackAcp": "Roll the agent back from {{current}} to {{previous}}?\n\n- Tabs opened from now on use {{previous}}\n- Open tabs keep using {{current}} until closed and reopened\n- You won't be asked to update again until a version newer than {{current}} is released",
+    "reinstallAdapter": "Reinstall adapter",
+    "reinstallAdapterHint": "Use this when the agent won't start or the sandbox is running out of disk space.",
+    "confirmReinstallAdapter": "Remove the agent (ACP adapter) from the sandbox and reinstall it?\n\n- The npm download cache is removed too\n- The next chat takes longer to open because the same version is downloaded again\n- Your conversations and project files are not deleted",
+    "reinstallAdapterDone": "Removed. It will be reinstalled when you next open a chat",
     "logsDir": "Logs",
     "snapshotsDir": "Session cache",
     "openDir": "Open",
@@ -629,6 +633,13 @@
       "noApt": "The sandbox doesn't have the Node.js (npx) needed to start the agent, and it couldn't be installed automatically because apt-get isn't available. Install Node.js and npm in the sandbox, then try again.",
       "noSudo": "The sandbox doesn't have the Node.js (npx) needed to start the agent, and it couldn't be installed automatically because sudo isn't available. Install Node.js and npm in the sandbox, then try again.",
       "failed": "Couldn't install the Node.js (npx) needed to start the agent in the sandbox. Try again. If that doesn't help, run this in a terminal:\n\nsbx exec {{sandbox}} sudo apt-get install -y nodejs-24 npm"
+    },
+    "adapter": {
+      "broken": "The agent couldn't start because its program isn't installed correctly in the sandbox. Choose \"Reinstall and retry\" to download it again.",
+      "brokenLowDisk": "The agent couldn't start because its program isn't installed correctly and the sandbox is low on disk space ({{free}} MB left). Choose \"Reinstall and retry\" to remove old files and download it again.",
+      "busy": "The agent can't be reinstalled while it is running. Close every chat in this project and try again. If that doesn't help, stop the sandbox from the project details.",
+      "reinstall": "Reinstall and retry",
+      "reinstalling": "Removing old files…"
     },
     "openWith": {
       "appNotFound": "The application is no longer registered. Check Settings.",

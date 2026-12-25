@@ -371,7 +371,10 @@ by this repo's setup steps; the user installs it separately per Docker's docs.
   `initialize`'s `agentInfo.version`) → the latest version cached from the ACP registry (fetched
   when the Project Manager opens) → `latest`. When a newer registry version exists, the project
   window asks "update / keep" before opening its first tab (decisions.md N-2-5b,
-  `src/main/domain/acpVersionService.ts`). Only `stdout` is fed to the JSON-RPC
+  `src/main/domain/acpVersionService.ts`). Old adapter versions (~700MB each) are pruned from the sandbox's
+  `~/.npm/_npx` after each successful connect, and a "reinstall adapter" action (project details, or the
+  connect error when the native binary is missing) wipes them all plus `_cacache` (decisions.md N-2-5d,
+  `src/main/domain/acpCacheService.ts`, scripts in `src/shared/acpCache.ts`). Only `stdout` is fed to the JSON-RPC
   parser; `stderr` is captured separately for logs (mixing them breaks parsing because `npx`
   writes progress to stderr). Line splitting must accept both `\n` and `\r\n`.
 - ACP v1 only, and the file/terminal client capabilities (`fs.readTextFile`, `fs.writeTextFile`,

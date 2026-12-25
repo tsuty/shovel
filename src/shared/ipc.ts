@@ -89,6 +89,7 @@ export const IpcChannel = {
   AgentsAcpUpdateOffer: 'agents:acpUpdateOffer',
   AgentsResolveAcpUpdate: 'agents:resolveAcpUpdate',
   AgentsRollbackAcpVersion: 'agents:rollbackAcpVersion',
+  AgentsReinstallAdapter: 'agents:reinstallAdapter',
 
   SessionOpenTab: 'session:openTab',
   SessionResumeTab: 'session:resumeTab',
@@ -238,6 +239,8 @@ export interface ProjectDiagnostics {
   project: SandboxProject
   /** エージェントの表示名（ACP レジストリの `name`。例: `Claude Agent`）。 */
   agentName: string
+  /** 接続中のチャットがあるか（どのウィンドウかは問わない）。 */
+  hasOpenChats: boolean
   diagnoseOutput: string
   sbxLsEntry: SbxLsEntry | null
   /**
@@ -372,6 +375,8 @@ export interface RendererApi {
     resolveAcpUpdate(projectId: string, update: boolean): Promise<void>
     /** 記録する版を更新前の版（`previousAcpVersion`）に戻す。開いているタブには効かない。 */
     rollbackAcpVersion(projectId: string): Promise<void>
+    /** サンドボックス内の ACP アダプタを消す（次の接続で取り直す）。動作中なら `ADAPTER_BUSY_MARKER` の例外。 */
+    reinstallAdapter(projectId: string): Promise<void>
   }
   session: {
     /** `sessionId` はタブ id、`snapshotId` はそのタブがいま書き込んでいるスナップショットの id。 */

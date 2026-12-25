@@ -31,7 +31,7 @@ import { useTabSwitchShortcuts } from './useTabShortcuts'
 import { addAttachmentToSession, focusSessionInput, insertTextToSession } from './attachmentRegistry'
 import { discardSessionEvents } from './sessionEvents'
 import { ResizablePanel } from './components/ResizablePanel'
-import { friendlyErrorMessage, needsSbxLogin } from '../shared/friendlyError'
+import { friendlyErrorMessage, needsAdapterReinstall, needsSbxLogin } from '../shared/friendlyError'
 import { editorLanguageFor, type EditorLanguage } from '@shared/fileKinds'
 import { ConnectingView, type ConnectingStepRecord } from './components/ConnectingView'
 import { FindBar } from './components/FindBar'
@@ -94,6 +94,10 @@ type Tab =
       error?: string
       /** 失敗の原因が Docker への未サインインか（`sbx login` へ誘導する）。 */
       needsSbxLogin?: boolean
+      /** 失敗の原因が ACP アダプタの欠けか（入れ直しへ誘導する）。 */
+      needsReinstall?: boolean
+      /** ACP アダプタを消している途中か。 */
+      reinstalling?: boolean
     }
   | { kind: 'file'; sessionId: string; title: string; relPath: string; editor: EditorLanguage | null }
   | {
@@ -331,7 +335,7 @@ export function App(): React.JSX.Element {
 
   function updateConnectingTab(
     id: string,
-    patch: { steps?: ConnectingStepRecord[]; error?: string; needsSbxLogin?: boolean }
+    patch: Partial<Pick<Extract<Tab, { kind: 'connecting' }>, 'steps' | 'error' | 'needsSbxLogin' | 'needsReinstall' | 'reinstalling'>>
   ): void {
     setTabs((prev) => prev.map((tab) => (tab.sessionId === id && tab.kind === 'connecting' ? { ...tab, ...patch } : tab)))
   }
@@ -339,7 +343,7 @@ export function App(): React.JSX.Element {
   /** 接続中タブ（またはその再試行）の接続。 */
   async function connectTab(id: string): Promise<void> {
     if (!projectId) return
-    updateConnectingTab(id, { steps: [], error: undefined, needsSbxLogin: false })
+    updateConnectingTab(id, { steps: [], error: undefined, needsSbxLogin: false, needsReinstall: false })
 
     try {
       const { sessionId, snapshotId, meta } = await window.shovel.session.openTab(projectId, id)
@@ -369,8 +373,30 @@ export function App(): React.JSX.Element {
         openAuthDialog(() => openNewTab())
         return
       }
-      updateConnectingTab(id, { error: friendlyErrorMessage(message, t), needsSbxLogin: needsSbxLogin(message) })
+      updateConnectingTab(id, {
+        error: friendlyErrorMessage(message, t),
+        needsSbxLogin: needsSbxLogin(message),
+        needsReinstall: needsAdapterReinstall(message)
+      })
     }
+  }
+
+  /** ACP アダプタを消してから、接続中タブの接続をやり直す。 */
+  async function reinstallAndConnect(id: string): Promise<void> {
+    if (!projectId) return
+    updateConnectingTab(id, { reinstalling: true })
+    try {
+      await window.shovel.agents.reinstallAdapter(projectId)
+    } catch (err) {
+      if (abandonedConnectingIdsRef.current.delete(id)) return
+      const message = err instanceof Error ? err.message : String(err)
+      updateConnectingTab(id, { reinstalling: false, error: friendlyErrorMessage(message, t) })
+      return
+    }
+    updateConnectingTab(id, { reinstalling: false })
+    // 消している間に閉じられていたら接続しない。
+    if (abandonedConnectingIdsRef.current.delete(id)) return
+    void connectTab(id)
   }
 
   /** 認証画面を出す。`onConfirmed` はログインを確かめられたときに呼ぶ。 */
@@ -737,7 +763,7 @@ export function App(): React.JSX.Element {
       discardSessionEvents(id)
     }
     // 接続の途中なら、接続が終わったところで後始末する（失敗済みなら何も残っていない）。
-    if (tab?.kind === 'connecting' && !tab.error) abandonedConnectingIdsRef.current.add(id)
+    if (tab?.kind === 'connecting' && (!tab.error || tab.reinstalling)) abandonedConnectingIdsRef.current.add(id)
     updateLayout((current) => removeTab(current, id))
     setTabs((prev) => prev.filter((t) => t.sessionId !== id))
     setTabStatuses((prev) => {
@@ -1033,6 +1059,8 @@ export function App(): React.JSX.Element {
                       steps={tab.steps}
                       error={tab.error}
                       onSbxLogin={tab.needsSbxLogin ? () => void window.shovel.projects.openSbxLogin() : undefined}
+                      onReinstall={tab.needsReinstall ? () => void reinstallAndConnect(tab.sessionId) : undefined}
+                      reinstalling={tab.reinstalling}
                       onRetry={() => void connectTab(tab.sessionId)}
                       onClose={() => void closeTab(tab.sessionId)}
                     />
